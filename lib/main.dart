@@ -45,72 +45,127 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 3), () {
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const ClockScreen()));
-    });
+    _navigateAfterDelay();
+  }
+
+  Future<void> _navigateAfterDelay() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (!mounted) return;
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const ClockScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // 1. Centered Content (Icon)
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset(
-                    'assets/icon/icon.png',
-                    width: 150,
-                    height: 150,
-                  ),
-                ],
+      body: Stack(
+        children: [
+          // Ambient radial halo behind logo
+          Center(
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.08),
+                    Colors.white.withValues(alpha: 0.02),
+                    Colors.transparent,
+                  ],
+                ),
               ),
             ),
+          ),
 
-            // 2. Bottom Info (Credits + Version)
-            const Positioned(
-              bottom: 30,
-              left: 0,
-              right: 0,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    "by SHAIJO GEORGE",
-                    style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 10,
-                      fontFamily: 'Inter',
-                      letterSpacing: 1.2,
+          // 1. Centered Logo + Identity
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.04),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.10),
                     ),
                   ),
-                  SizedBox(height: 4), // Spacing between name and version
-                  Text(
-                    "v1.0.0",
-                    style: TextStyle(
-                      color: Colors.white24, // Slightly darker than the name
-                      fontSize: 10,
-                      fontFamily: 'Inter',
-                    ),
+                  child: Image.asset(
+                    'assets/icon/splash_icon.png',
+                    width: 120,
+                    height: 120,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Niyata',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'STEADY, DISCIPLINED FOCUS',
+                  style: TextStyle(
+                    color: Colors.white60,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Inter',
+                    letterSpacing: 2.2,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+
+          // 2. Bottom Info (Credits + Version)
+          Positioned(
+            bottom: MediaQuery.paddingOf(context).bottom + 24,
+            left: 0,
+            right: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Crafted by Shaijo George',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.55),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Inter',
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'v2.0.0',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.35),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w400,
+                    fontFamily: 'Inter',
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 enum AppMode { clock, pomodoro }
+
 enum ClockFormat { h24, h12AmPm, h12 }
 
 class ClockScreen extends StatefulWidget {
@@ -228,10 +283,10 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
           _clockFormat = ClockFormat.h12AmPm; // 1. Switch to 12h AM/PM
           break;
         case ClockFormat.h12AmPm:
-          _clockFormat = ClockFormat.h12;     // 2. Switch to 12h clean
+          _clockFormat = ClockFormat.h12; // 2. Switch to 12h clean
           break;
         case ClockFormat.h12:
-          _clockFormat = ClockFormat.h24;     // 3. Switch back to 24h
+          _clockFormat = ClockFormat.h24; // 3. Switch back to 24h
           break;
       }
     });
