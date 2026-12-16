@@ -37,22 +37,25 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            // Use getProperty() to avoid casting errors
-            keyAlias = keystoreProperties.getProperty("keyAlias")
-            keyPassword = keystoreProperties.getProperty("keyPassword")
-            // Handle the file path safely
-            val storeFileName = keystoreProperties.getProperty("storeFile")
-            storeFile = if (storeFileName != null) file(storeFileName) else null
-            storePassword = keystoreProperties.getProperty("storePassword")
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                val storeFileName = keystoreProperties.getProperty("storeFile")
+                storeFile = if (storeFileName != null) file(storeFileName) else null
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
         }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("release")
+            // Use release keystore if android/key.properties is present; otherwise fall back to debug signing.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = false
             isShrinkResources = false
         }
