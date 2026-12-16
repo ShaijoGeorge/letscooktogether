@@ -1,4 +1,4 @@
-package com.shaijogeorge.letscook
+package com.shaijogeorge.niyata
 
 import io.flutter.embedding.android.FlutterActivity
 
