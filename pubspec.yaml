@@ -103,8 +103,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/icon/icon.png"
-    background_color: "#0175C2" 
-    theme_color: "#0175C2"
+    background_color: "#000000" 
+    theme_color: "#000000"
   windows:
     generate: true
     icon_size: 48
