@@ -1,6 +1,6 @@
-# letscooktogether
+# Niyata
 
-A new Flutter project.
+A minimalist digital clock and Pomodoro timer for steady, disciplined focus.
 
 ## Getting Started
 

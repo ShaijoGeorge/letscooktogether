@@ -1,5 +1,5 @@
-name: letscooktogether
-description: "A new Flutter project."
+name: niyata
+description: "A minimalist digital clock and Pomodoro timer for steady, disciplined focus."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 2.0.0+1
 
 environment:
   sdk: ^3.10.1
@@ -58,6 +58,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/icon/icon.png
+    - assets/icon/splash_icon.png
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -103,8 +104,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/icon/icon.png"
-    background_color: "#0175C2" 
-    theme_color: "#0175C2"
+    background_color: "#000000" 
+    theme_color: "#000000"
   windows:
     generate: true
     icon_size: 48
