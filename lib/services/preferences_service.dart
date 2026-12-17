@@ -1,10 +1,21 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 
 /// Persists user preferences and active timer state via SharedPreferences.
 class PreferencesService {
   static const String _seenTutorialKey = 'seenTutorial';
+  static const String _clockFormatKey = 'pref_clock_format';
+  static const String _isLandscapeKey = 'pref_is_landscape';
+  static const String _showSecondsKey = 'pref_show_seconds';
+  static const String _showDateKey = 'pref_show_date';
+  static const String _keepScreenAwakeKey = 'pref_keep_screen_awake';
+  static const String _focusMinutesKey = 'pref_focus_minutes';
+  static const String _breakMinutesKey = 'pref_break_minutes';
+  static const String _soundEnabledKey = 'pref_sound_enabled';
+  static const String _vibrationEnabledKey = 'pref_vibration_enabled';
+
   static const String _sessionTypeKey = 'timer_session_type';
   static const String _statusKey = 'timer_status';
   static const String _endTimeMsKey = 'timer_end_time_ms';
@@ -12,22 +23,80 @@ class PreferencesService {
   static const String _focusSecondsKey = 'timer_focus_seconds';
   static const String _breakSecondsKey = 'timer_break_seconds';
 
+  Future<void> _writeQueue = Future<void>.value();
+
+  Future<T> _enqueueWrite<T>(Future<T> Function() action) {
+    final next = _writeQueue.then((_) => action());
+    _writeQueue = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  Future<AppPreferences> loadPreferences() async {
+    await _writeQueue;
+    final prefs = await SharedPreferences.getInstance();
+
+    final formatName = prefs.getString(_clockFormatKey);
+    final clockFormat = ClockFormat.values.firstWhere(
+      (f) => f.name == formatName,
+      orElse: () => ClockFormat.h12,
+    );
+
+    final rawFocus =
+        prefs.getInt(_focusMinutesKey) ?? AppPreferences.defaultFocusMinutes;
+    final rawBreak =
+        prefs.getInt(_breakMinutesKey) ?? AppPreferences.defaultBreakMinutes;
+
+    return AppPreferences(
+      clockFormat: clockFormat,
+      isLandscape: prefs.getBool(_isLandscapeKey) ?? false,
+      showSeconds: prefs.getBool(_showSecondsKey) ?? true,
+      showDate: prefs.getBool(_showDateKey) ?? true,
+      keepScreenAwake: prefs.getBool(_keepScreenAwakeKey) ?? true,
+      focusDurationMinutes: AppPreferences.clampFocusMinutes(rawFocus),
+      breakDurationMinutes: AppPreferences.clampBreakMinutes(rawBreak),
+      soundEnabled: prefs.getBool(_soundEnabledKey) ?? true,
+      vibrationEnabled: prefs.getBool(_vibrationEnabledKey) ?? true,
+      seenTutorial: prefs.getBool(_seenTutorialKey) ?? false,
+    );
+  }
+
+  Future<void> savePreferences(AppPreferences preferences) {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_clockFormatKey, preferences.clockFormat.name);
+      await prefs.setBool(_isLandscapeKey, preferences.isLandscape);
+      await prefs.setBool(_showSecondsKey, preferences.showSeconds);
+      await prefs.setBool(_showDateKey, preferences.showDate);
+      await prefs.setBool(_keepScreenAwakeKey, preferences.keepScreenAwake);
+      await prefs.setInt(
+        _focusMinutesKey,
+        AppPreferences.clampFocusMinutes(preferences.focusDurationMinutes),
+      );
+      await prefs.setInt(
+        _breakMinutesKey,
+        AppPreferences.clampBreakMinutes(preferences.breakDurationMinutes),
+      );
+      await prefs.setBool(_soundEnabledKey, preferences.soundEnabled);
+      await prefs.setBool(_vibrationEnabledKey, preferences.vibrationEnabled);
+      await prefs.setBool(_seenTutorialKey, preferences.seenTutorial);
+    });
+  }
+
   Future<bool> hasSeenTutorial() async {
+    await _writeQueue;
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_seenTutorialKey) ?? false;
   }
 
-  Future<void> markTutorialSeen() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_seenTutorialKey, true);
+  Future<void> markTutorialSeen() {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_seenTutorialKey, true);
+    });
   }
 
-  Future<void> _writeQueue = Future<void>.value();
-
   Future<void> saveTimerState(TimerState state) {
-    final next = _writeQueue.then((_) => _writeTimerState(state));
-    _writeQueue = next.catchError((_) {});
-    return next;
+    return _enqueueWrite(() => _writeTimerState(state));
   }
 
   Future<void> _writeTimerState(TimerState state) async {
@@ -90,9 +159,11 @@ class PreferencesService {
     );
   }
 
-  Future<void> clearActiveTimerState() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_endTimeMsKey);
-    await prefs.setString(_statusKey, TimerStatus.idle.name);
+  Future<void> clearActiveTimerState() {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_endTimeMsKey);
+      await prefs.setString(_statusKey, TimerStatus.idle.name);
+    });
   }
 }
