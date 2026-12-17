@@ -6,7 +6,9 @@ import 'package:niyata/app/app.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
+import 'package:niyata/screens/welcome_screen.dart';
 import 'package:niyata/widgets/digital_clock.dart';
+import 'package:niyata/widgets/onboarding_tour.dart';
 import 'package:niyata/widgets/tutorial_dialog.dart';
 
 Future<void> _doubleTapCenter(WidgetTester tester) async {
@@ -246,6 +248,80 @@ void main() {
 
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
     expect(find.text('25:00'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('First launch runs guided onboarding tour and steps through controls', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'seenTutorial': false});
+
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(OnboardingTour), findsOneWidget);
+    expect(find.text('Clock Format'), findsOneWidget);
+    expect(find.text('1 / 5'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(find.text('Focus & Break Timer'), findsOneWidget);
+    expect(find.text('2 / 5'), findsOneWidget);
+
+    await tester.tap(find.text('Back'));
+    await tester.pump();
+    expect(find.text('Clock Format'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    expect(find.byType(OnboardingTour), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('First launch routes from SplashScreen to WelcomeScreen and starts tour', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(const NiyataApp());
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('Take a Quick Tour'), findsOneWidget);
+
+    await tester.tap(find.text('Take a Quick Tour'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(ClockScreen), findsOneWidget);
+    expect(find.byType(OnboardingTour), findsOneWidget);
+    expect(find.text('Clock Format'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Guide dialog can launch the guided tour', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(TutorialDialog), findsOneWidget);
+    expect(find.text('TAKE GUIDED TOUR'), findsOneWidget);
+
+    await tester.tap(find.text('TAKE GUIDED TOUR'));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(TutorialDialog), findsNothing);
+    expect(find.byType(OnboardingTour), findsOneWidget);
+    expect(find.text('Clock Format'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
