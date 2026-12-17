@@ -3,12 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_theme.dart';
 import '../models/timer_state.dart';
 
-/// Corner overlay controls for info guide, orientation, mode toggle, and date.
+/// Corner overlay controls for guide, settings, orientation, mode toggle, and date.
 class ClockControls extends StatelessWidget {
   final bool visible;
   final AppMode currentMode;
   final String? formattedDate;
   final VoidCallback onShowGuide;
+  final VoidCallback? onOpenSettings;
   final VoidCallback onToggleOrientation;
   final VoidCallback onToggleMode;
 
@@ -19,6 +20,7 @@ class ClockControls extends StatelessWidget {
     required this.onShowGuide,
     required this.onToggleOrientation,
     required this.onToggleMode,
+    this.onOpenSettings,
     this.formattedDate,
   });
 
@@ -68,21 +70,36 @@ class ClockControls extends StatelessWidget {
           ),
         ),
 
-        // Tutorial Info Button (Top Left)
+        // Guide & Settings Buttons (Top Left)
         Positioned(
           top: 30,
           left: 30,
           child: AnimatedOpacity(
             opacity: visible ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 300),
-            child: IconButton(
-              onPressed: visible ? onShowGuide : null,
-              icon: const Icon(
-                Icons.info_outline,
-                color: AppTheme.mutedText,
-                size: 32,
-              ),
-              tooltip: 'How to use',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: visible ? onShowGuide : null,
+                  icon: const Icon(
+                    Icons.info_outline,
+                    color: AppTheme.mutedText,
+                    size: 32,
+                  ),
+                  tooltip: 'How to use',
+                ),
+                if (onOpenSettings != null)
+                  IconButton(
+                    onPressed: visible ? onOpenSettings : null,
+                    icon: const Icon(
+                      Icons.settings_outlined,
+                      color: AppTheme.mutedText,
+                      size: 32,
+                    ),
+                    tooltip: 'Settings',
+                  ),
+              ],
             ),
           ),
         ),
@@ -104,4 +121,3 @@ class ClockControls extends StatelessWidget {
     );
   }
 }
-

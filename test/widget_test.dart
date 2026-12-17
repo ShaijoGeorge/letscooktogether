@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app.dart';
+import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
@@ -104,15 +105,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('SettingsScreen renders settings tiles', (
+  testWidgets('SettingsScreen renders settings tiles and updates preferences', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    AppPreferences? latestPrefs;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          onPreferencesChanged: (prefs) => latestPrefs = prefs,
+        ),
+      ),
+    );
     await tester.pump();
 
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Clock Format'), findsOneWidget);
+    expect(find.text('Show Seconds'), findsOneWidget);
+    expect(find.text('Show Date'), findsOneWidget);
+    expect(find.text('Keep Screen Awake'), findsOneWidget);
     expect(find.text('Focus Duration'), findsOneWidget);
+    expect(find.text('Break Duration'), findsOneWidget);
+    expect(find.text('25 min'), findsOneWidget);
+    expect(find.text('5 min'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.add_circle_outline).first);
+    await tester.pump();
+    expect(latestPrefs?.focusDurationMinutes, 30);
+    expect(find.text('30 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ClockScreen opens SettingsScreen from top-left button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
