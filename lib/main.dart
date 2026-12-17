@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -476,6 +477,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
                           color: textColor,
                           fontFamily: 'Inter',
                           letterSpacing: 4.0,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       // Helper Text Logic
@@ -575,7 +577,9 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
                     style: const TextStyle(
                       color: Colors.white24,
                       fontSize: 16,
-                      fontFamily: 'Courier',
+                      fontFamily: 'Inter',
+                      letterSpacing: 1.5,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
