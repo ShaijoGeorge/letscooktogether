@@ -21,35 +21,37 @@ class SettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.surfaceBorder),
-      ),
-      child: ListTile(
-        onTap: onTap,
-        leading: Icon(icon, color: AppTheme.secondaryText),
-        title: Text(
-          title,
-          style: const TextStyle(
-            color: AppTheme.primaryText,
-            fontWeight: FontWeight.w600,
-          ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppTheme.surfaceBorder),
         ),
-        subtitle: subtitle != null
-            ? Text(
-                subtitle!,
-                style: const TextStyle(
-                  color: AppTheme.subtleText,
-                  fontSize: 12,
-                ),
-              )
-            : null,
-        trailing: trailing,
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          onTap: onTap,
+          leading: Icon(icon, color: AppTheme.secondaryText),
+          title: Text(
+            title,
+            style: const TextStyle(
+              color: AppTheme.primaryText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: subtitle != null
+              ? Text(
+                  subtitle!,
+                  style: const TextStyle(
+                    color: AppTheme.subtleText,
+                    fontSize: 12,
+                  ),
+                )
+              : null,
+          trailing: trailing,
+        ),
       ),
     );
   }
 }
-

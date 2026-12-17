@@ -225,4 +225,43 @@ void main() {
     expect(service.state.remaining, const Duration(minutes: 5));
     expect(service.state.status, TimerStatus.idle);
   });
+
+  test('Sound and vibration preferences gate completion feedback', () async {
+    final service = createService();
+    addTearDown(service.dispose);
+    service.enableSound = false;
+    service.enableVibration = false;
+
+    service.start();
+    currentNow = currentNow.add(const Duration(minutes: 25));
+    service.syncWithClock();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(service.state.isFinished, isTrue);
+    expect(fakeAudio.playCount, 0);
+    expect(vibrateCount, 0);
+  });
+
+  test('configureDurations validates bounds and does not alter running session', () {
+    final service = createService();
+    addTearDown(service.dispose);
+
+    service.start();
+    currentNow = currentNow.add(const Duration(minutes: 5));
+    service.syncWithClock();
+    expect(service.state.remaining, const Duration(minutes: 20));
+
+    service.configureDurations(
+      focusDuration: const Duration(minutes: 200),
+      breakDuration: const Duration(minutes: 0),
+    );
+
+    // Running session remains unaffected; next session gets clamped values.
+    expect(service.state.remaining, const Duration(minutes: 20));
+    expect(service.state.focusDuration, const Duration(minutes: 120));
+    expect(service.state.breakDuration, const Duration(minutes: 1));
+
+    service.reset();
+    expect(service.state.remaining, const Duration(minutes: 120));
+  });
 }
