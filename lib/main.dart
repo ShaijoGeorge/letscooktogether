@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -42,18 +43,23 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _navigationTimer;
+
   @override
   void initState() {
     super.initState();
-    _navigateAfterDelay();
+    _navigationTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const ClockScreen()));
+    });
   }
 
-  Future<void> _navigateAfterDelay() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const ClockScreen()));
+  @override
+  void dispose() {
+    _navigationTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -207,6 +213,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
     _timeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
       setState(() {
         _currentTime = DateTime.now();
       });
@@ -216,11 +223,16 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     _startHideTimer();
 
     // Check for tutorial
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkFirstRun());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _checkFirstRun();
+    });
   }
 
   Future<void> _checkFirstRun() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+
     final bool? seenTutorial = prefs.getBool('seenTutorial');
 
     if (seenTutorial == null || seenTutorial == false) {
@@ -270,6 +282,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   void _startHideTimer() {
     _hideControlsTimer?.cancel();
     _hideControlsTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
       setState(() {
         _areControlsVisible = false;
       });
@@ -294,17 +307,13 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
   void _toggleMode() {
     setState(() {
-      if (_currentMode == AppMode.clock) {
-        _currentMode = AppMode.pomodoro;
-      } else {
-        _currentMode = AppMode.clock;
-      }
+      _currentMode = _currentMode == AppMode.clock
+          ? AppMode.pomodoro
+          : AppMode.clock;
       _isTimerFinished = false;
-      setState(() {
-        _areControlsVisible = true;
-      });
-      _startHideTimer();
+      _areControlsVisible = true;
     });
+    _startHideTimer();
   }
 
   void _toggleOrientation() {
@@ -328,14 +337,11 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
   Future<void> _playBeep() async {
     try {
-      // Use a short, publicly available beep sound URL
-      await _audioPlayer.play(
-        UrlSource(
-          '[https://actions.google.com/sounds/v1/alarms/beep_short.ogg](https://actions.google.com/sounds/v1/alarms/beep_short.ogg)',
-        ),
-      );
+      await _audioPlayer.stop();
+      if (!mounted) return;
+      await _audioPlayer.play(AssetSource('audio/completion.wav'));
     } catch (e) {
-      debugPrint("Error playing sound: $e");
+      debugPrint('Error playing completion sound: $e');
     }
   }
 
@@ -351,6 +357,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
         _isTimerFinished = false;
       });
       _pomodoroTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) return;
         if (_remainingSeconds > 0) {
           setState(() {
             _remainingSeconds--;
@@ -470,6 +477,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
                           color: textColor,
                           fontFamily: 'Inter',
                           letterSpacing: 4.0,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       // Helper Text Logic
@@ -569,7 +577,9 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
                     style: const TextStyle(
                       color: Colors.white24,
                       fontSize: 16,
-                      fontFamily: 'Courier',
+                      fontFamily: 'Inter',
+                      letterSpacing: 1.5,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
