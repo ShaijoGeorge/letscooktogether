@@ -115,10 +115,29 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _applyPreferences(AppPreferences updated) {
+    setState(() {
+      _prefs = updated;
+    });
+    _applyWakelock();
+    _timerService.enableSound = updated.soundEnabled;
+    _timerService.enableVibration = updated.vibrationEnabled;
+    _timerService.configureDurations(
+      focusDuration: updated.focusDuration,
+      breakDuration: updated.breakDuration,
+    );
+    unawaited(_preferencesService.savePreferences(updated));
+  }
+
   Future<void> _openSettings() async {
     _hideControlsTimer?.cancel();
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          initialPreferences: _prefs,
+          onPreferencesChanged: _applyPreferences,
+        ),
+      ),
     );
     if (!mounted) return;
     _startHideTimer();
