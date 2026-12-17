@@ -4,11 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app.dart';
 import 'package:niyata/screens/clock_screen.dart';
+import 'package:niyata/screens/rotation_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
 import 'package:niyata/screens/welcome_screen.dart';
 import 'package:niyata/widgets/digital_clock.dart';
 import 'package:niyata/widgets/onboarding_tour.dart';
+import 'package:niyata/widgets/rotation_overlay.dart';
 import 'package:niyata/widgets/tutorial_dialog.dart';
 
 Future<void> _doubleTapCenter(WidgetTester tester) async {
@@ -38,8 +40,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
 
-      expect(find.byType(ClockScreen), findsOneWidget);
+      expect(find.byType(RotationScreen), findsOneWidget);
       expect(find.byType(SplashScreen), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 1850));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(ClockScreen), findsOneWidget);
+      expect(find.byType(RotationScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -298,9 +307,36 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
+    expect(find.byType(RotationScreen), findsOneWidget);
+    expect(find.byType(ScreenRotationOverlay), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1850));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(RotationScreen), findsNothing);
     expect(find.byType(ClockScreen), findsOneWidget);
     expect(find.byType(OnboardingTour), findsOneWidget);
     expect(find.text('Clock Format'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rotate button shows screen rotation animation and dismisses cleanly', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.screen_rotation_alt));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(ScreenRotationOverlay), findsOneWidget);
+    expect(find.text('Rotate your phone'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1850));
+    await tester.pump();
+
+    expect(find.byType(ScreenRotationOverlay), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

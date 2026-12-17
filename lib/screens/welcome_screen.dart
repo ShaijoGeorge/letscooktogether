@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
 import '../services/preferences_service.dart';
-import 'clock_screen.dart';
+import 'rotation_screen.dart';
 
 /// Minimal, welcoming screen shown once on first launch.
 class WelcomeScreen extends StatelessWidget {
@@ -19,7 +19,7 @@ class WelcomeScreen extends StatelessWidget {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (_, _, _) => ClockScreen(startTourOnLaunch: startTour),
+        pageBuilder: (_, _, _) => RotationScreen(startTourOnLaunch: startTour),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

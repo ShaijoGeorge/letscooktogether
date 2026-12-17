@@ -48,7 +48,7 @@ class PreferencesService {
 
     return AppPreferences(
       clockFormat: clockFormat,
-      isLandscape: prefs.getBool(_isLandscapeKey) ?? false,
+      isLandscape: prefs.getBool(_isLandscapeKey) ?? true,
       showSeconds: prefs.getBool(_showSecondsKey) ?? true,
       showDate: prefs.getBool(_showDateKey) ?? true,
       keepScreenAwake: prefs.getBool(_keepScreenAwakeKey) ?? true,

@@ -12,6 +12,7 @@ import '../services/timer_service.dart';
 import '../widgets/clock_controls.dart';
 import '../widgets/digital_clock.dart';
 import '../widgets/onboarding_tour.dart';
+import '../widgets/rotation_overlay.dart';
 import '../widgets/tutorial_dialog.dart';
 import 'focus_screen.dart';
 import 'settings_screen.dart';
@@ -19,7 +20,10 @@ import 'settings_screen.dart';
 class ClockScreen extends StatefulWidget {
   final bool startTourOnLaunch;
 
-  const ClockScreen({super.key, this.startTourOnLaunch = false});
+  const ClockScreen({
+    super.key,
+    this.startTourOnLaunch = false,
+  });
 
   @override
   State<ClockScreen> createState() => _ClockScreenState();
@@ -40,6 +44,8 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   bool _areControlsVisible = true;
   Timer? _hideControlsTimer;
   bool _isTourActive = false;
+  bool _showRotationOverlay = false;
+  bool _rotationTargetLandscape = true;
 
   // Onboarding Tour Target Keys
   final GlobalKey _guideKey = GlobalKey();
@@ -55,7 +61,6 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     _timerService.addListener(_onTimerChanged);
 
     _applyWakelock();
-    _applyOrientation();
 
     _timeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
@@ -282,9 +287,10 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     setState(() {
       _prefs = updated;
       _areControlsVisible = true;
+      _rotationTargetLandscape = updated.isLandscape;
+      _showRotationOverlay = true;
     });
     _startHideTimer();
-    _applyOrientation();
     unawaited(_preferencesService.savePreferences(updated));
   }
 
@@ -405,6 +411,18 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
+          if (_showRotationOverlay)
+            ScreenRotationOverlay(
+              toLandscape: _rotationTargetLandscape,
+              pureBlackBackground: true,
+              onFinished: () {
+                if (!mounted) return;
+                setState(() {
+                  _showRotationOverlay = false;
+                });
+                _applyOrientation();
+              },
+            ),
           if (_isTourActive)
             OnboardingTour(
               steps: _buildOnboardingSteps(),
