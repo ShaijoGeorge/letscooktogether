@@ -8,8 +8,10 @@ class ClockControls extends StatelessWidget {
   final bool visible;
   final AppMode currentMode;
   final String? formattedDate;
+  final String? formatLabel;
   final VoidCallback onShowGuide;
   final VoidCallback? onOpenSettings;
+  final VoidCallback? onToggleFormat;
   final VoidCallback onToggleOrientation;
   final VoidCallback onToggleMode;
 
@@ -21,7 +23,9 @@ class ClockControls extends StatelessWidget {
     required this.onToggleOrientation,
     required this.onToggleMode,
     this.onOpenSettings,
+    this.onToggleFormat,
     this.formattedDate,
+    this.formatLabel,
   });
 
   @override
@@ -29,25 +33,52 @@ class ClockControls extends StatelessWidget {
     return SafeArea(
       child: Stack(
         children: [
-          // Mode Toggle Button (Bottom Right)
+          // Format & Mode Toggle Buttons (Bottom Right)
           Positioned(
             bottom: 20,
             right: 20,
             child: AnimatedOpacity(
               opacity: visible ? 1.0 : 0.0,
               duration: const Duration(milliseconds: 250),
-              child: IconButton(
-                onPressed: visible ? onToggleMode : null,
-                icon: Icon(
-                  currentMode == AppMode.clock
-                      ? Icons.timer_outlined
-                      : Icons.access_time,
-                  color: AppTheme.mutedText,
-                  size: AppTheme.controlIconSize,
-                ),
-                tooltip: currentMode == AppMode.clock
-                    ? 'Switch to Timer'
-                    : 'Switch to Clock',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (currentMode == AppMode.clock &&
+                      onToggleFormat != null &&
+                      formatLabel != null)
+                    TextButton(
+                      onPressed: visible ? onToggleFormat : null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.mutedText,
+                        minimumSize: const Size(
+                          AppTheme.minTouchTarget,
+                          AppTheme.minTouchTarget,
+                        ),
+                      ),
+                      child: Text(
+                        formatLabel!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: AppTheme.fontFamily,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  IconButton(
+                    onPressed: visible ? onToggleMode : null,
+                    icon: Icon(
+                      currentMode == AppMode.clock
+                          ? Icons.timer_outlined
+                          : Icons.access_time,
+                      color: AppTheme.mutedText,
+                      size: AppTheme.controlIconSize,
+                    ),
+                    tooltip: currentMode == AppMode.clock
+                        ? 'Switch to Timer'
+                        : 'Switch to Clock',
+                  ),
+                ],
               ),
             ),
           ),

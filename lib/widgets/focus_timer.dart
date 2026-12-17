@@ -4,9 +4,12 @@ import '../app/app_theme.dart';
 import '../models/timer_state.dart';
 import 'digital_clock.dart';
 
-/// Renders the focus/break countdown, session indicator, and completion actions.
+/// Renders the focus/break countdown, subtle session label, and minimal controls.
 class FocusTimer extends StatelessWidget {
   final TimerState timerState;
+  final bool controlsVisible;
+  final VoidCallback? onToggleStartPause;
+  final VoidCallback? onReset;
   final VoidCallback? onStartBreak;
   final VoidCallback? onStartFocus;
   final ValueChanged<TimerSessionType>? onSwitchSession;
@@ -14,6 +17,9 @@ class FocusTimer extends StatelessWidget {
   const FocusTimer({
     super.key,
     required this.timerState,
+    this.controlsVisible = true,
+    this.onToggleStartPause,
+    this.onReset,
     this.onStartBreak,
     this.onStartFocus,
     this.onSwitchSession,
@@ -30,97 +36,151 @@ class FocusTimer extends StatelessWidget {
       helperText = timerState.isBreak
           ? 'BREAK COMPLETE • TAP SCREEN TO RESET'
           : 'FOCUS COMPLETE • TAP SCREEN TO RESET';
-    } else if (timerState.isRunning) {
-      helperText = '';
     } else if (timerState.isPaused) {
-      helperText = 'PAUSED • DOUBLE TAP TO RESUME • LONG PRESS TO RESET';
+      helperText = 'PAUSED';
     } else {
-      helperText = 'DOUBLE TAP TO START • LONG PRESS TO RESET';
+      helperText = '';
     }
 
-    return Stack(
-      children: [
-        DigitalClock(
-          displayText: timerState.displayText,
-          textColor: textColor,
-          helperText: helperText,
-        ),
+    final showSessionSwitch = !timerState.isRunning && onSwitchSession != null;
 
-        // Session Type Indicator (Top Center)
-        Positioned(
-          top: 38,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: GestureDetector(
-              onTap: (!timerState.isRunning && onSwitchSession != null)
-                  ? () => onSwitchSession!(
-                        timerState.isBreak
-                            ? TimerSessionType.focus
-                            : TimerSessionType.breakSession,
-                      )
-                  : null,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.surfaceBorder),
+    return SafeArea(
+      child: Stack(
+        children: [
+          DigitalClock(
+            displayText: timerState.displayText,
+            textColor: textColor,
+            helperText: helperText,
+          ),
+
+          // Subtle Session Type Label (Top Center)
+          Positioned(
+            top: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: TextButton(
+                onPressed: showSessionSwitch
+                    ? () => onSwitchSession!(
+                          timerState.isBreak
+                              ? TimerSessionType.focus
+                              : TimerSessionType.breakSession,
+                        )
+                    : null,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.subtleText,
+                  disabledForegroundColor: AppTheme.mutedText,
+                  minimumSize: const Size(88, AppTheme.minTouchTarget),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 child: Text(
                   timerState.sessionLabel,
                   style: const TextStyle(
-                    color: AppTheme.secondaryText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-
-        // Completion Follow-up Action (Bottom Center)
-        if (timerState.isFinished)
-          Positioned(
-            bottom: 36,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: OutlinedButton(
-                onPressed: timerState.isBreak ? onStartFocus : onStartBreak,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryText,
-                  side: const BorderSide(color: AppTheme.surfaceBorder),
-                  backgroundColor: AppTheme.surface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: Text(
-                  timerState.isBreak
-                      ? 'START ${timerState.focusDuration.inMinutes}M FOCUS'
-                      : 'START ${timerState.breakDuration.inMinutes}M BREAK',
-                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 1.5,
+                    letterSpacing: 2.4,
                   ),
                 ),
               ),
             ),
           ),
-      ],
+
+          // Minimal Bottom Controls (Primary Start/Pause + Secondary Reset or Completion Action)
+          if (timerState.isFinished)
+            Positioned(
+              bottom: 24,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: timerState.isBreak ? onStartFocus : onStartBreak,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryText,
+                      side: const BorderSide(color: AppTheme.surfaceBorder),
+                      backgroundColor: AppTheme.surface,
+                      minimumSize: const Size(0, AppTheme.minTouchTarget),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    child: Text(
+                      timerState.isBreak
+                          ? 'START ${timerState.focusDuration.inMinutes}M FOCUS'
+                          : 'START ${timerState.breakDuration.inMinutes}M BREAK',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTheme.fontFamily,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                  if (onReset != null) ...[
+                    const SizedBox(width: 12),
+                    IconButton(
+                      onPressed: onReset,
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        color: AppTheme.mutedText,
+                        size: AppTheme.controlIconSize,
+                      ),
+                      tooltip: 'Reset Timer',
+                    ),
+                  ],
+                ],
+              ),
+            )
+          else
+            Positioned(
+              bottom: 20,
+              left: 0,
+              right: 0,
+              child: AnimatedOpacity(
+                opacity: controlsVisible ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 250),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (onToggleStartPause != null)
+                      IconButton(
+                        onPressed: controlsVisible ? onToggleStartPause : null,
+                        icon: Icon(
+                          timerState.isRunning
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color: AppTheme.primaryText,
+                          size: 32,
+                        ),
+                        tooltip: timerState.isRunning
+                            ? 'Pause Timer'
+                            : 'Start Timer',
+                      ),
+                    if ((timerState.isRunning || timerState.isPaused) &&
+                        onReset != null) ...[
+                      const SizedBox(width: 12),
+                      IconButton(
+                        onPressed: controlsVisible ? onReset : null,
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          color: AppTheme.mutedText,
+                          size: AppTheme.controlIconSize,
+                        ),
+                        tooltip: 'Reset Timer',
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
