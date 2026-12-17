@@ -42,18 +42,23 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _navigationTimer;
+
   @override
   void initState() {
     super.initState();
-    _navigateAfterDelay();
+    _navigationTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const ClockScreen()));
+    });
   }
 
-  Future<void> _navigateAfterDelay() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const ClockScreen()));
+  @override
+  void dispose() {
+    _navigationTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -207,6 +212,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
     _timeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
       setState(() {
         _currentTime = DateTime.now();
       });
@@ -216,11 +222,16 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     _startHideTimer();
 
     // Check for tutorial
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkFirstRun());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _checkFirstRun();
+    });
   }
 
   Future<void> _checkFirstRun() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+
     final bool? seenTutorial = prefs.getBool('seenTutorial');
 
     if (seenTutorial == null || seenTutorial == false) {
@@ -270,6 +281,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   void _startHideTimer() {
     _hideControlsTimer?.cancel();
     _hideControlsTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
       setState(() {
         _areControlsVisible = false;
       });
@@ -329,6 +341,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   Future<void> _playBeep() async {
     try {
       await _audioPlayer.stop();
+      if (!mounted) return;
       await _audioPlayer.play(AssetSource('audio/completion.wav'));
     } catch (e) {
       debugPrint('Error playing completion sound: $e');
@@ -347,6 +360,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
         _isTimerFinished = false;
       });
       _pomodoroTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) return;
         if (_remainingSeconds > 0) {
           setState(() {
             _remainingSeconds--;
