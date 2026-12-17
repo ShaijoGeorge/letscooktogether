@@ -30,126 +30,158 @@ class ClockControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Stack(
-        children: [
-          // Format & Mode Toggle Buttons (Bottom Right)
-          Positioned(
-            bottom: 20,
-            right: 20,
-            child: AnimatedOpacity(
-              opacity: visible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 250),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (currentMode == AppMode.clock &&
-                      onToggleFormat != null &&
-                      formatLabel != null)
-                    TextButton(
-                      onPressed: visible ? onToggleFormat : null,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppTheme.mutedText,
-                        minimumSize: const Size(
-                          AppTheme.minTouchTarget,
-                          AppTheme.minTouchTarget,
+    return IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeSemantics(
+        excluding: !visible,
+        child: SafeArea(
+          child: Stack(
+            children: [
+              // Format & Mode Toggle Buttons (Bottom Right)
+              Positioned(
+                bottom: 20,
+                right: 20,
+                child: AnimatedOpacity(
+                  opacity: visible ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (currentMode == AppMode.clock &&
+                          onToggleFormat != null &&
+                          formatLabel != null)
+                        Semantics(
+                          button: true,
+                          label: 'Clock format $formatLabel, tap to switch',
+                          child: TextButton(
+                            onPressed: visible ? onToggleFormat : null,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppTheme.mutedText,
+                              minimumSize: const Size(
+                                AppTheme.minTouchTarget,
+                                AppTheme.minTouchTarget,
+                              ),
+                            ),
+                            child: Text(
+                              formatLabel!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: AppTheme.fontFamily,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Semantics(
+                        button: true,
+                        label: currentMode == AppMode.clock
+                            ? 'Switch to Focus Timer'
+                            : 'Switch to Clock',
+                        child: IconButton(
+                          onPressed: visible ? onToggleMode : null,
+                          icon: Icon(
+                            currentMode == AppMode.clock
+                                ? Icons.timer_outlined
+                                : Icons.access_time,
+                            color: AppTheme.mutedText,
+                            size: AppTheme.controlIconSize,
+                          ),
+                          tooltip: currentMode == AppMode.clock
+                              ? 'Switch to Timer'
+                              : 'Switch to Clock',
                         ),
                       ),
-                      child: Text(
-                        formatLabel!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: AppTheme.fontFamily,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ),
-                  IconButton(
-                    onPressed: visible ? onToggleMode : null,
-                    icon: Icon(
-                      currentMode == AppMode.clock
-                          ? Icons.timer_outlined
-                          : Icons.access_time,
-                      color: AppTheme.mutedText,
-                      size: AppTheme.controlIconSize,
-                    ),
-                    tooltip: currentMode == AppMode.clock
-                        ? 'Switch to Timer'
-                        : 'Switch to Clock',
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ),
-
-          // Rotation Toggle Button (Top Right)
-          Positioned(
-            top: 20,
-            right: 20,
-            child: AnimatedOpacity(
-              opacity: visible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 250),
-              child: IconButton(
-                onPressed: visible ? onToggleOrientation : null,
-                icon: const Icon(
-                  Icons.screen_rotation_alt,
-                  color: AppTheme.mutedText,
-                  size: AppTheme.controlIconSize,
                 ),
-                tooltip: 'Rotate Screen',
               ),
-            ),
-          ),
 
-          // Guide & Settings Buttons (Top Left)
-          Positioned(
-            top: 20,
-            left: 20,
-            child: AnimatedOpacity(
-              opacity: visible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 250),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    onPressed: visible ? onShowGuide : null,
-                    icon: const Icon(
-                      Icons.info_outline,
-                      color: AppTheme.mutedText,
-                      size: AppTheme.controlIconSize,
-                    ),
-                    tooltip: 'How to use',
-                  ),
-                  if (onOpenSettings != null)
-                    IconButton(
-                      onPressed: visible ? onOpenSettings : null,
+              // Rotation Toggle Button (Top Right)
+              Positioned(
+                top: 20,
+                right: 20,
+                child: AnimatedOpacity(
+                  opacity: visible ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Semantics(
+                    button: true,
+                    label: 'Rotate screen orientation',
+                    child: IconButton(
+                      onPressed: visible ? onToggleOrientation : null,
                       icon: const Icon(
-                        Icons.settings_outlined,
+                        Icons.screen_rotation_alt,
                         color: AppTheme.mutedText,
                         size: AppTheme.controlIconSize,
                       ),
-                      tooltip: 'Settings',
+                      tooltip: 'Rotate Screen',
                     ),
-                ],
-              ),
-            ),
-          ),
-
-          if (formattedDate != null)
-            Positioned(
-              bottom: 32,
-              left: 28,
-              child: AnimatedOpacity(
-                opacity: visible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 250),
-                child: Text(
-                  formattedDate!,
-                  style: AppTheme.dateTextStyle,
+                  ),
                 ),
               ),
-            ),
-        ],
+
+              // Guide & Settings Buttons (Top Left)
+              Positioned(
+                top: 20,
+                left: 20,
+                child: AnimatedOpacity(
+                  opacity: visible ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 250),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'How to use guide',
+                        child: IconButton(
+                          onPressed: visible ? onShowGuide : null,
+                          icon: const Icon(
+                            Icons.info_outline,
+                            color: AppTheme.mutedText,
+                            size: AppTheme.controlIconSize,
+                          ),
+                          tooltip: 'How to use',
+                        ),
+                      ),
+                      if (onOpenSettings != null)
+                        Semantics(
+                          button: true,
+                          label: 'Open settings',
+                          child: IconButton(
+                            onPressed: visible ? onOpenSettings : null,
+                            icon: const Icon(
+                              Icons.settings_outlined,
+                              color: AppTheme.mutedText,
+                              size: AppTheme.controlIconSize,
+                            ),
+                            tooltip: 'Settings',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              if (formattedDate != null)
+                Positioned(
+                  bottom: 32,
+                  left: 28,
+                  child: AnimatedOpacity(
+                    opacity: visible ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 250),
+                    child: Semantics(
+                      readOnly: true,
+                      label: 'Current date $formattedDate',
+                      child: Text(
+                        formattedDate!,
+                        style: AppTheme.dateTextStyle,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

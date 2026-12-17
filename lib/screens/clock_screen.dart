@@ -107,12 +107,15 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _showTutorial() {
-    showDialog(
+  Future<void> _showTutorial() async {
+    _hideControlsTimer?.cancel();
+    await showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.9),
       builder: (context) => const TutorialDialog(),
     );
+    if (!mounted) return;
+    _startHideTimer();
   }
 
   void _applyPreferences(AppPreferences updated) {

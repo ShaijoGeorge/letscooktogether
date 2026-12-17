@@ -59,27 +59,33 @@ class FocusTimer extends StatelessWidget {
             left: 0,
             right: 0,
             child: Center(
-              child: TextButton(
-                onPressed: showSessionSwitch
-                    ? () => onSwitchSession!(
-                          timerState.isBreak
-                              ? TimerSessionType.focus
-                              : TimerSessionType.breakSession,
-                        )
-                    : null,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.subtleText,
-                  disabledForegroundColor: AppTheme.mutedText,
-                  minimumSize: const Size(88, AppTheme.minTouchTarget),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                ),
-                child: Text(
-                  timerState.sessionLabel,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppTheme.fontFamily,
-                    letterSpacing: 2.4,
+              child: Semantics(
+                button: showSessionSwitch,
+                label: showSessionSwitch
+                    ? 'Session type ${timerState.sessionLabel}, tap to switch'
+                    : 'Session type ${timerState.sessionLabel}',
+                child: TextButton(
+                  onPressed: showSessionSwitch
+                      ? () => onSwitchSession!(
+                            timerState.isBreak
+                                ? TimerSessionType.focus
+                                : TimerSessionType.breakSession,
+                          )
+                      : null,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.subtleText,
+                    disabledForegroundColor: AppTheme.mutedText,
+                    minimumSize: const Size(88, AppTheme.minTouchTarget),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: Text(
+                    timerState.sessionLabel,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: AppTheme.fontFamily,
+                      letterSpacing: 2.4,
+                    ),
                   ),
                 ),
               ),
@@ -142,40 +148,47 @@ class FocusTimer extends StatelessWidget {
               bottom: 20,
               left: 0,
               right: 0,
-              child: AnimatedOpacity(
-                opacity: controlsVisible ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 250),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (onToggleStartPause != null)
-                      IconButton(
-                        onPressed: controlsVisible ? onToggleStartPause : null,
-                        icon: Icon(
-                          timerState.isRunning
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          color: AppTheme.primaryText,
-                          size: 32,
-                        ),
-                        tooltip: timerState.isRunning
-                            ? 'Pause Timer'
-                            : 'Start Timer',
-                      ),
-                    if ((timerState.isRunning || timerState.isPaused) &&
-                        onReset != null) ...[
-                      const SizedBox(width: 12),
-                      IconButton(
-                        onPressed: controlsVisible ? onReset : null,
-                        icon: const Icon(
-                          Icons.refresh_rounded,
-                          color: AppTheme.mutedText,
-                          size: AppTheme.controlIconSize,
-                        ),
-                        tooltip: 'Reset Timer',
-                      ),
-                    ],
-                  ],
+              child: IgnorePointer(
+                ignoring: !controlsVisible,
+                child: ExcludeSemantics(
+                  excluding: !controlsVisible,
+                  child: AnimatedOpacity(
+                    opacity: controlsVisible ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 250),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (onToggleStartPause != null)
+                          IconButton(
+                            onPressed:
+                                controlsVisible ? onToggleStartPause : null,
+                            icon: Icon(
+                              timerState.isRunning
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: AppTheme.primaryText,
+                              size: 32,
+                            ),
+                            tooltip: timerState.isRunning
+                                ? 'Pause Timer'
+                                : 'Start Timer',
+                          ),
+                        if ((timerState.isRunning || timerState.isPaused) &&
+                            onReset != null) ...[
+                          const SizedBox(width: 12),
+                          IconButton(
+                            onPressed: controlsVisible ? onReset : null,
+                            icon: const Icon(
+                              Icons.refresh_rounded,
+                              color: AppTheme.mutedText,
+                              size: AppTheme.controlIconSize,
+                            ),
+                            tooltip: 'Reset Timer',
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

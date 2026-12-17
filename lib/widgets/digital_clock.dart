@@ -7,12 +7,14 @@ class DigitalClock extends StatelessWidget {
   final String displayText;
   final Color textColor;
   final String? helperText;
+  final String? semanticLabel;
 
   const DigitalClock({
     super.key,
     required this.displayText,
     this.textColor = AppTheme.primaryText,
     this.helperText,
+    this.semanticLabel,
   });
 
   @override
@@ -20,14 +22,18 @@ class DigitalClock extends StatelessWidget {
     return Stack(
       children: [
         Center(
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Text(
-                displayText,
-                maxLines: 1,
-                style: AppTheme.displayTextStyle(color: textColor),
+          child: Semantics(
+            readOnly: true,
+            label: semanticLabel ?? displayText,
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                child: Text(
+                  displayText,
+                  maxLines: 1,
+                  style: AppTheme.displayTextStyle(color: textColor),
+                ),
               ),
             ),
           ),
