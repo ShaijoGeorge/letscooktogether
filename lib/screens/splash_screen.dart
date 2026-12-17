@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../services/preferences_service.dart';
 import 'clock_screen.dart';
+import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -17,10 +19,15 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _navigationTimer = Timer(const Duration(milliseconds: 1500), () {
+    final seenFuture = PreferencesService().hasSeenTutorial();
+    _navigationTimer = Timer(const Duration(milliseconds: 1500), () async {
+      final seenTutorial = await seenFuture;
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ClockScreen()),
+        MaterialPageRoute(
+          builder: (_) =>
+              seenTutorial ? const ClockScreen() : const WelcomeScreen(),
+        ),
       );
     });
   }
