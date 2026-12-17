@@ -1,16 +1,34 @@
-# Niyata
+<div align="center">
+  <img src="assets/icon/icon.png" width="96" alt="Niyata icon" />
+  <h1>Niyata</h1>
+  <p><i>A minimalist digital clock and Pomodoro timer for steady, disciplined focus.</i></p>
+  <p><b>v2.0.0</b> · Active Development (<code>test</code>)</p>
+</div>
 
-A minimalist digital clock and Pomodoro timer for steady, disciplined focus.
+---
 
-## Getting Started
+> [!NOTE]
+> **v2.0.0** is actively developed on the [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) (current) branch and will be merged into `master` after current Sprint.
+> For the original **v1.0.0** (*Let's Cook Together*) release, see the [`v1`](https://github.com/ShaijoGeorge/niyata/tree/v1) branch.
 
-This project is a starting point for a Flutter application.
+## Overview
 
-A few resources to get you started if this is your first Flutter project:
+Niyata is a distraction-free full-screen digital clock and Pomodoro focus timer on a true OLED black background. Controls fade out after a few seconds so only your time or focus session remains.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Features
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Digital Clock**: Clean full-screen clock with 12-hour, 24-hour, and AM/PM formats, plus optional seconds and date
+- **Focus & Break Timer**: Reliable Pomodoro countdown that stays accurate even if you switch apps or lock your screen
+- **Customizable Preferences**: Adjust focus and break durations, sound/vibration alerts, and screen-awake behavior
+- **Portrait & Landscape**: Seamless orientation switching inside the app
+- *...and more to come as v2 continues active development.*
+
+## License
+
+Copyright © 2025-2026 Shaijo George. All rights reserved. See [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Designed and developed by <a href="https://shaijogeorge.vercel.app/">Shaijo George</a></sub>
+</div>
