@@ -11,12 +11,15 @@ import '../services/preferences_service.dart';
 import '../services/timer_service.dart';
 import '../widgets/clock_controls.dart';
 import '../widgets/digital_clock.dart';
+import '../widgets/onboarding_tour.dart';
 import '../widgets/tutorial_dialog.dart';
 import 'focus_screen.dart';
 import 'settings_screen.dart';
 
 class ClockScreen extends StatefulWidget {
-  const ClockScreen({super.key});
+  final bool startTourOnLaunch;
+
+  const ClockScreen({super.key, this.startTourOnLaunch = false});
 
   @override
   State<ClockScreen> createState() => _ClockScreenState();
@@ -36,6 +39,14 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   // Controls Visibility State
   bool _areControlsVisible = true;
   Timer? _hideControlsTimer;
+  bool _isTourActive = false;
+
+  // Onboarding Tour Target Keys
+  final GlobalKey _guideKey = GlobalKey();
+  final GlobalKey _settingsKey = GlobalKey();
+  final GlobalKey _orientationKey = GlobalKey();
+  final GlobalKey _formatKey = GlobalKey();
+  final GlobalKey _modeKey = GlobalKey();
 
   @override
   void initState() {
@@ -77,13 +88,8 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
       breakDuration: loaded.breakDuration,
     );
 
-    if (!loaded.seenTutorial) {
-      _showTutorial();
-      final updated = _prefs.copyWith(seenTutorial: true);
-      setState(() {
-        _prefs = updated;
-      });
-      await _preferencesService.markTutorialSeen();
+    if (widget.startTourOnLaunch || !loaded.seenTutorial) {
+      _startOnboardingTour();
     }
   }
 
@@ -107,14 +113,74 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _startOnboardingTour() {
+    _hideControlsTimer?.cancel();
+    setState(() {
+      _currentMode = AppMode.clock;
+      _areControlsVisible = true;
+      _isTourActive = true;
+    });
+  }
+
+  void _completeOnboardingTour() {
+    if (!mounted) return;
+    final updated = _prefs.copyWith(seenTutorial: true);
+    setState(() {
+      _isTourActive = false;
+      _prefs = updated;
+    });
+    unawaited(_preferencesService.markTutorialSeen());
+    _startHideTimer();
+  }
+
+  List<OnboardingStep> _buildOnboardingSteps() {
+    return [
+      OnboardingStep(
+        targetKey: _formatKey,
+        icon: Icons.schedule,
+        title: 'Clock Format',
+        description:
+            'Tap here (or double-tap the clock) to cycle between 12H, 24H, and AM·PM formats.',
+      ),
+      OnboardingStep(
+        targetKey: _modeKey,
+        icon: Icons.timer_outlined,
+        title: 'Focus & Break Timer',
+        description:
+            'Switch between the full-screen Clock and Pomodoro Focus Timer. Tap bottom controls or double-tap to start and pause.',
+      ),
+      OnboardingStep(
+        targetKey: _orientationKey,
+        icon: Icons.screen_rotation_alt,
+        title: 'Rotate Screen',
+        description:
+            'Toggle between portrait and landscape orientation right from inside the app.',
+      ),
+      OnboardingStep(
+        targetKey: _settingsKey,
+        icon: Icons.settings_outlined,
+        title: 'Settings',
+        description:
+            'Customize focus and break durations, seconds, date display, Keep Screen Awake, and completion alerts.',
+      ),
+      OnboardingStep(
+        targetKey: _guideKey,
+        icon: Icons.info_outline,
+        title: 'Quick Guide',
+        description:
+            'Tap here anytime to view gesture shortcuts or replay this guided tour.',
+      ),
+    ];
+  }
+
   Future<void> _showTutorial() async {
     _hideControlsTimer?.cancel();
     await showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.9),
-      builder: (context) => const TutorialDialog(),
+      builder: (context) => TutorialDialog(onReplayTour: _startOnboardingTour),
     );
-    if (!mounted) return;
+    if (!mounted || _isTourActive) return;
     _startHideTimer();
   }
 
@@ -256,78 +322,95 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (_currentMode == AppMode.pomodoro && timerState.isFinished) {
-            _timerService.reset();
-            return;
-          }
+      body: Stack(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (_currentMode == AppMode.pomodoro && timerState.isFinished) {
+                _timerService.reset();
+                return;
+              }
 
-          setState(() {
-            _areControlsVisible = !_areControlsVisible;
-          });
-          if (_areControlsVisible) {
-            _startHideTimer();
-          } else {
-            _hideControlsTimer?.cancel();
-          }
-        },
-        onDoubleTap: () {
-          if (_currentMode == AppMode.clock) {
-            _toggleFormat();
-          } else if (!timerState.isFinished) {
-            _timerService.toggleStartPause();
-          }
-        },
-        onLongPress: () {
-          if (_currentMode == AppMode.pomodoro) {
-            _timerService.reset();
-          }
-        },
-        child: Stack(
-          children: [
-            if (_currentMode == AppMode.clock)
-              DigitalClock(displayText: _getFormattedTime())
-            else
-              FocusScreen(
-                timerState: timerState,
-                controlsVisible: _areControlsVisible,
-                onLifecycleSync: _timerService.syncWithClock,
-                onToggleStartPause: () {
-                  _startHideTimer();
-                  _timerService.toggleStartPause();
-                },
-                onReset: () {
-                  _startHideTimer();
-                  _timerService.reset();
-                },
-                onStartBreak: _timerService.startBreak,
-                onStartFocus: _timerService.startFocus,
-                onSwitchSession: (type) {
-                  _startHideTimer();
-                  _timerService.switchSession(type);
-                },
-              ),
-
-            ClockControls(
-              visible: _areControlsVisible,
-              currentMode: _currentMode,
-              formattedDate: (_currentMode == AppMode.clock && _prefs.showDate)
-                  ? DateFormat('EEEE, MMM d').format(_currentTime).toUpperCase()
-                  : null,
-              formatLabel: _formatBadgeLabel(),
-              onShowGuide: _showTutorial,
-              onOpenSettings: _openSettings,
-              onToggleFormat: () {
+              setState(() {
+                _areControlsVisible = !_areControlsVisible;
+              });
+              if (_areControlsVisible) {
                 _startHideTimer();
+              } else {
+                _hideControlsTimer?.cancel();
+              }
+            },
+            onDoubleTap: () {
+              if (_currentMode == AppMode.clock) {
                 _toggleFormat();
-              },
-              onToggleOrientation: _toggleOrientation,
-              onToggleMode: _toggleMode,
+              } else if (!timerState.isFinished) {
+                _timerService.toggleStartPause();
+              }
+            },
+            onLongPress: () {
+              if (_currentMode == AppMode.pomodoro) {
+                _timerService.reset();
+              }
+            },
+            child: Stack(
+              children: [
+                if (_currentMode == AppMode.clock)
+                  DigitalClock(displayText: _getFormattedTime())
+                else
+                  FocusScreen(
+                    timerState: timerState,
+                    controlsVisible: _areControlsVisible,
+                    onLifecycleSync: _timerService.syncWithClock,
+                    onToggleStartPause: () {
+                      _startHideTimer();
+                      _timerService.toggleStartPause();
+                    },
+                    onReset: () {
+                      _startHideTimer();
+                      _timerService.reset();
+                    },
+                    onStartBreak: _timerService.startBreak,
+                    onStartFocus: _timerService.startFocus,
+                    onSwitchSession: (type) {
+                      _startHideTimer();
+                      _timerService.switchSession(type);
+                    },
+                  ),
+
+                ClockControls(
+                  visible: _areControlsVisible,
+                  currentMode: _currentMode,
+                  formattedDate:
+                      (_currentMode == AppMode.clock && _prefs.showDate)
+                          ? DateFormat('EEEE, MMM d')
+                              .format(_currentTime)
+                              .toUpperCase()
+                          : null,
+                  formatLabel: _formatBadgeLabel(),
+                  onShowGuide: _showTutorial,
+                  onOpenSettings: _openSettings,
+                  onToggleFormat: () {
+                    _startHideTimer();
+                    _toggleFormat();
+                  },
+                  onToggleOrientation: _toggleOrientation,
+                  onToggleMode: _toggleMode,
+                  guideKey: _guideKey,
+                  settingsKey: _settingsKey,
+                  orientationKey: _orientationKey,
+                  formatKey: _formatKey,
+                  modeKey: _modeKey,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (_isTourActive)
+            OnboardingTour(
+              steps: _buildOnboardingSteps(),
+              onComplete: _completeOnboardingTour,
+            ),
+        ],
       ),
     );
   }
