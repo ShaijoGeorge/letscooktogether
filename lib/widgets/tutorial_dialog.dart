@@ -4,7 +4,9 @@ import '../app/app_theme.dart';
 
 /// Full-screen gesture and button guide overlay.
 class TutorialDialog extends StatelessWidget {
-  const TutorialDialog({super.key});
+  final VoidCallback? onReplayTour;
+
+  const TutorialDialog({super.key, this.onReplayTour});
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +22,8 @@ class TutorialDialog extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(32.0),
               child: isLandscape
-                  ? _buildLandscapeLayout()
-                  : _buildPortraitLayout(),
+                  ? _buildLandscapeLayout(context)
+                  : _buildPortraitLayout(context),
             ),
           ),
         ),
@@ -29,7 +31,7 @@ class TutorialDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildPortraitLayout() {
+  Widget _buildPortraitLayout(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,12 +40,12 @@ class TutorialDialog extends StatelessWidget {
         const SizedBox(height: 30),
         _buildButtonsSection(),
         const SizedBox(height: 40),
-        _buildFooter(),
+        _buildFooter(context),
       ],
     );
   }
 
-  Widget _buildLandscapeLayout() {
+  Widget _buildLandscapeLayout(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -57,7 +59,7 @@ class TutorialDialog extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 30),
-        _buildFooter(),
+        _buildFooter(context),
       ],
     );
   }
@@ -104,11 +106,45 @@ class TutorialDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter() {
-    return const Center(
-      child: Text(
-        'TAP ANYWHERE TO CLOSE',
-        style: TextStyle(color: AppTheme.footerText, fontSize: 12),
+  Widget _buildFooter(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (onReplayTour != null) ...[
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onReplayTour!();
+              },
+              icon: const Icon(Icons.explore_outlined, size: 18),
+              label: const Text(
+                'TAKE GUIDED TOUR',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: AppTheme.fontFamily,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primaryText,
+                side: const BorderSide(color: AppTheme.surfaceBorder),
+                backgroundColor: AppTheme.surface,
+                minimumSize: const Size(0, AppTheme.minTouchTarget),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          const Text(
+            'TAP ANYWHERE TO CLOSE',
+            style: TextStyle(color: AppTheme.footerText, fontSize: 12),
+          ),
+        ],
       ),
     );
   }

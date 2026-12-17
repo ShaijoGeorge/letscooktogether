@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
-import 'clock_screen.dart';
+import '../services/preferences_service.dart';
+import 'rotation_screen.dart';
+import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -17,10 +20,19 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _navigationTimer = Timer(const Duration(milliseconds: 1500), () {
+    unawaited(
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    );
+    final seenFuture = PreferencesService().hasSeenTutorial();
+    _navigationTimer = Timer(const Duration(milliseconds: 1500), () async {
+      final seenTutorial = await seenFuture;
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ClockScreen()),
+        MaterialPageRoute(
+          builder: (_) => seenTutorial
+              ? const RotationScreen()
+              : const WelcomeScreen(),
+        ),
       );
     });
   }

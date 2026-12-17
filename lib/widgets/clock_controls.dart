@@ -14,6 +14,11 @@ class ClockControls extends StatelessWidget {
   final VoidCallback? onToggleFormat;
   final VoidCallback onToggleOrientation;
   final VoidCallback onToggleMode;
+  final Key? guideKey;
+  final Key? settingsKey;
+  final Key? orientationKey;
+  final Key? formatKey;
+  final Key? modeKey;
 
   const ClockControls({
     super.key,
@@ -26,6 +31,11 @@ class ClockControls extends StatelessWidget {
     this.onToggleFormat,
     this.formattedDate,
     this.formatLabel,
+    this.guideKey,
+    this.settingsKey,
+    this.orientationKey,
+    this.formatKey,
+    this.modeKey,
   });
 
   @override
@@ -54,6 +64,7 @@ class ClockControls extends StatelessWidget {
                           button: true,
                           label: 'Clock format $formatLabel, tap to switch',
                           child: TextButton(
+                            key: formatKey,
                             onPressed: visible ? onToggleFormat : null,
                             style: TextButton.styleFrom(
                               foregroundColor: AppTheme.mutedText,
@@ -79,6 +90,7 @@ class ClockControls extends StatelessWidget {
                             ? 'Switch to Focus Timer'
                             : 'Switch to Clock',
                         child: IconButton(
+                          key: modeKey,
                           onPressed: visible ? onToggleMode : null,
                           icon: Icon(
                             currentMode == AppMode.clock
@@ -108,6 +120,7 @@ class ClockControls extends StatelessWidget {
                     button: true,
                     label: 'Rotate screen orientation',
                     child: IconButton(
+                      key: orientationKey,
                       onPressed: visible ? onToggleOrientation : null,
                       icon: const Icon(
                         Icons.screen_rotation_alt,
@@ -134,6 +147,7 @@ class ClockControls extends StatelessWidget {
                         button: true,
                         label: 'How to use guide',
                         child: IconButton(
+                          key: guideKey,
                           onPressed: visible ? onShowGuide : null,
                           icon: const Icon(
                             Icons.info_outline,
@@ -148,6 +162,7 @@ class ClockControls extends StatelessWidget {
                           button: true,
                           label: 'Open settings',
                           child: IconButton(
+                            key: settingsKey,
                             onPressed: visible ? onOpenSettings : null,
                             icon: const Icon(
                               Icons.settings_outlined,

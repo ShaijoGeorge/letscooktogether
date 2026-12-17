@@ -17,7 +17,7 @@ void main() {
     final prefs = await service.loadPreferences();
 
     expect(prefs.clockFormat, ClockFormat.h12);
-    expect(prefs.isLandscape, isFalse);
+    expect(prefs.isLandscape, isTrue);
     expect(prefs.showSeconds, isTrue);
     expect(prefs.showDate, isTrue);
     expect(prefs.keepScreenAwake, isTrue);

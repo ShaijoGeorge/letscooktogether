@@ -25,7 +25,7 @@ class AppPreferences {
 
   const AppPreferences({
     this.clockFormat = ClockFormat.h12,
-    this.isLandscape = false,
+    this.isLandscape = true,
     this.showSeconds = true,
     this.showDate = true,
     this.keepScreenAwake = true,
