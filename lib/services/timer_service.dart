@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 import 'audio_service.dart';
 import 'preferences_service.dart';
@@ -15,6 +16,7 @@ class TimerService extends ChangeNotifier {
 
   Timer? _ticker;
   TimerState _state = const TimerState();
+  bool enableSound;
   bool enableVibration;
   bool _isDisposed = false;
 
@@ -23,11 +25,12 @@ class TimerService extends ChangeNotifier {
     PreferencesService? preferencesService,
     DateTime Function()? now,
     Future<void> Function()? onVibrate,
+    this.enableSound = true,
     this.enableVibration = true,
-  })  : _audioService = audioService ?? AudioService(),
-        _preferencesService = preferencesService ?? PreferencesService(),
-        _now = now ?? DateTime.now,
-        _onVibrate = onVibrate;
+  }) : _audioService = audioService ?? AudioService(),
+       _preferencesService = preferencesService ?? PreferencesService(),
+       _now = now ?? DateTime.now,
+       _onVibrate = onVibrate;
 
   TimerState get state => _state;
 
@@ -154,10 +157,19 @@ class TimerService extends ChangeNotifier {
   }
 
   void configureDurations({Duration? focusDuration, Duration? breakDuration}) {
-    final nextFocus = focusDuration ?? _state.focusDuration;
-    final nextBreak = breakDuration ?? _state.breakDuration;
-    final nextConfigured =
-        _state.sessionType == TimerSessionType.focus ? nextFocus : nextBreak;
+    final nextFocus = focusDuration != null
+        ? Duration(
+            minutes: AppPreferences.clampFocusMinutes(focusDuration.inMinutes),
+          )
+        : _state.focusDuration;
+    final nextBreak = breakDuration != null
+        ? Duration(
+            minutes: AppPreferences.clampBreakMinutes(breakDuration.inMinutes),
+          )
+        : _state.breakDuration;
+    final nextConfigured = _state.sessionType == TimerSessionType.focus
+        ? nextFocus
+        : nextBreak;
 
     _state = _state.copyWith(
       focusDuration: nextFocus,
@@ -202,7 +214,9 @@ class TimerService extends ChangeNotifier {
     _notify();
 
     if (playAlerts) {
-      unawaited(_audioService.playCompletion());
+      if (enableSound) {
+        unawaited(_audioService.playCompletion());
+      }
       if (enableVibration) {
         if (_onVibrate != null) {
           unawaited(_onVibrate());

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/app_theme.dart';
+import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 import '../services/preferences_service.dart';
 import '../services/timer_service.dart';
@@ -12,6 +13,7 @@ import '../widgets/clock_controls.dart';
 import '../widgets/digital_clock.dart';
 import '../widgets/tutorial_dialog.dart';
 import 'focus_screen.dart';
+import 'settings_screen.dart';
 
 class ClockScreen extends StatefulWidget {
   const ClockScreen({super.key});
@@ -25,14 +27,11 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   final PreferencesService _preferencesService = PreferencesService();
   final TimerService _timerService = TimerService();
 
-  // Clock State
+  // Preferences & Clock State
+  AppPreferences _prefs = const AppPreferences();
   late Timer _timeTimer;
   DateTime _currentTime = DateTime.now();
-  ClockFormat _clockFormat = ClockFormat.h12;
   AppMode _currentMode = AppMode.clock;
-
-  // Orientation State
-  bool _isLandscape = false;
 
   // Controls Visibility State
   bool _areControlsVisible = true;
@@ -42,11 +41,10 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WakelockPlus.enable();
     _timerService.addListener(_onTimerChanged);
 
-    // Start in Portrait mode by default
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    _applyWakelock();
+    _applyOrientation();
 
     _timeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
@@ -55,15 +53,38 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
       });
     });
 
-    // Start auto-hide timer
     _startHideTimer();
+    unawaited(_initializeState());
+  }
 
-    // Restore active/paused timer state and check tutorial
-    unawaited(_timerService.restore());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _checkFirstRun();
+  Future<void> _initializeState() async {
+    final loaded = await _preferencesService.loadPreferences();
+    if (!mounted) return;
+
+    setState(() {
+      _prefs = loaded;
     });
+
+    _applyWakelock();
+    _applyOrientation();
+    _timerService.enableSound = loaded.soundEnabled;
+    _timerService.enableVibration = loaded.vibrationEnabled;
+    _timerService.configureDurations(
+      focusDuration: loaded.focusDuration,
+      breakDuration: loaded.breakDuration,
+    );
+
+    await _timerService.restore();
+    if (!mounted) return;
+
+    if (!loaded.seenTutorial) {
+      _showTutorial();
+      final updated = _prefs.copyWith(seenTutorial: true);
+      setState(() {
+        _prefs = updated;
+      });
+      await _preferencesService.markTutorialSeen();
+    }
   }
 
   void _onTimerChanged() {
@@ -71,13 +92,18 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     setState(() {});
   }
 
-  Future<void> _checkFirstRun() async {
-    final seenTutorial = await _preferencesService.hasSeenTutorial();
-    if (!mounted) return;
+  void _applyWakelock() {
+    WakelockPlus.toggle(enable: _prefs.keepScreenAwake);
+  }
 
-    if (!seenTutorial) {
-      _showTutorial();
-      await _preferencesService.markTutorialSeen();
+  void _applyOrientation() {
+    if (_prefs.isLandscape) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     }
   }
 
@@ -87,6 +113,15 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
       barrierColor: Colors.black.withValues(alpha: 0.9),
       builder: (context) => const TutorialDialog(),
     );
+  }
+
+  Future<void> _openSettings() async {
+    _hideControlsTimer?.cancel();
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+    if (!mounted) return;
+    _startHideTimer();
   }
 
   @override
@@ -105,15 +140,11 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      WakelockPlus.enable();
-      if (_isLandscape) {
-        SystemChrome.setPreferredOrientations([
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ]);
-      } else {
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-      }
+      _applyWakelock();
+      _applyOrientation();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      WakelockPlus.disable();
     }
   }
 
@@ -128,19 +159,24 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   }
 
   void _toggleFormat() {
+    final ClockFormat nextFormat;
+    switch (_prefs.clockFormat) {
+      case ClockFormat.h24:
+        nextFormat = ClockFormat.h12AmPm;
+        break;
+      case ClockFormat.h12AmPm:
+        nextFormat = ClockFormat.h12;
+        break;
+      case ClockFormat.h12:
+        nextFormat = ClockFormat.h24;
+        break;
+    }
+
+    final updated = _prefs.copyWith(clockFormat: nextFormat);
     setState(() {
-      switch (_clockFormat) {
-        case ClockFormat.h24:
-          _clockFormat = ClockFormat.h12AmPm;
-          break;
-        case ClockFormat.h12AmPm:
-          _clockFormat = ClockFormat.h12;
-          break;
-        case ClockFormat.h12:
-          _clockFormat = ClockFormat.h24;
-          break;
-      }
+      _prefs = updated;
     });
+    unawaited(_preferencesService.savePreferences(updated));
   }
 
   void _toggleMode() {
@@ -154,33 +190,28 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   }
 
   void _toggleOrientation() {
+    final updated = _prefs.copyWith(isLandscape: !_prefs.isLandscape);
     setState(() {
-      _isLandscape = !_isLandscape;
+      _prefs = updated;
       _areControlsVisible = true;
     });
     _startHideTimer();
-
-    if (_isLandscape) {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-    } else {
-      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    }
+    _applyOrientation();
+    unawaited(_preferencesService.savePreferences(updated));
   }
 
   String _getFormattedTime() {
-    String pattern;
-    switch (_clockFormat) {
+    final showSeconds = _prefs.showSeconds;
+    final String pattern;
+    switch (_prefs.clockFormat) {
       case ClockFormat.h24:
-        pattern = 'HH:mm:ss';
+        pattern = showSeconds ? 'HH:mm:ss' : 'HH:mm';
         break;
       case ClockFormat.h12AmPm:
-        pattern = 'h:mm:ss a';
+        pattern = showSeconds ? 'h:mm:ss a' : 'h:mm a';
         break;
       case ClockFormat.h12:
-        pattern = 'h:mm:ss';
+        pattern = showSeconds ? 'h:mm:ss' : 'h:mm';
         break;
     }
     return DateFormat(pattern).format(_currentTime);
@@ -237,10 +268,11 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
             ClockControls(
               visible: _areControlsVisible,
               currentMode: _currentMode,
-              formattedDate: _currentMode == AppMode.clock
+              formattedDate: (_currentMode == AppMode.clock && _prefs.showDate)
                   ? DateFormat('EEEE, MMM d').format(_currentTime).toUpperCase()
                   : null,
               onShowGuide: _showTutorial,
+              onOpenSettings: _openSettings,
               onToggleOrientation: _toggleOrientation,
               onToggleMode: _toggleMode,
             ),
