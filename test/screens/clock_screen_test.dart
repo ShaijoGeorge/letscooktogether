@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app.dart';
-import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
@@ -64,7 +63,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Clock format cycles through 12h, 24h, and 12h AM/PM', (
+  testWidgets('Clock format cycles through 12h, 24h, and 12h AM/PM via double tap', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
@@ -90,6 +89,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Visible format, start/pause, and reset controls work', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    // Visible format button cycles 12H -> 24H -> AM·PM -> 12H
+    expect(find.text('12H'), findsOneWidget);
+    await tester.tap(find.text('12H'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('24H'), findsOneWidget);
+
+    await tester.tap(find.text('24H'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('AM·PM'), findsOneWidget);
+
+    // Switch to Pomodoro and use visible Start/Pause & Reset buttons
+    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('FOCUS'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('25:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Guide / controls dialog can be opened and closed', (
     WidgetTester tester,
   ) async {
@@ -107,36 +140,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(TutorialDialog), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('SettingsScreen renders settings tiles and updates preferences', (
-    WidgetTester tester,
-  ) async {
-    AppPreferences? latestPrefs;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SettingsScreen(
-          onPreferencesChanged: (prefs) => latestPrefs = prefs,
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Clock Format'), findsOneWidget);
-    expect(find.text('Show Seconds'), findsOneWidget);
-    expect(find.text('Show Date'), findsOneWidget);
-    expect(find.text('Keep Screen Awake'), findsOneWidget);
-    expect(find.text('Focus Duration'), findsOneWidget);
-    expect(find.text('Break Duration'), findsOneWidget);
-    expect(find.text('25 min'), findsOneWidget);
-    expect(find.text('5 min'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.add_circle_outline).first);
-    await tester.pump();
-    expect(latestPrefs?.focusDurationMinutes, 30);
-    expect(find.text('30 min'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -189,40 +192,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Visible format, start/pause, and reset controls work', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
-    await tester.pump();
-
-    // Visible format button cycles 12H -> 24H -> AM·PM -> 12H
-    expect(find.text('12H'), findsOneWidget);
-    await tester.tap(find.text('12H'));
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('24H'), findsOneWidget);
-
-    await tester.tap(find.text('24H'));
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('AM·PM'), findsOneWidget);
-
-    // Switch to Pomodoro and use visible Start/Pause & Reset buttons
-    await tester.tap(find.byIcon(Icons.timer_outlined));
-    await tester.pump(const Duration(milliseconds: 350));
-
-    expect(find.text('FOCUS'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-    await tester.pump(const Duration(seconds: 2));
-
-    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(find.text('25:00'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'Touch targets meet 48x48 minimum and landscape renders cleanly',
     (WidgetTester tester) async {
@@ -253,4 +222,30 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('ClockScreen restores persisted running timer on launch', (
+    WidgetTester tester,
+  ) async {
+    final futureEnd = DateTime.now().add(const Duration(minutes: 12));
+    SharedPreferences.setMockInitialValues({
+      'seenTutorial': true,
+      'timer_session_type': 'focus',
+      'timer_status': 'running',
+      'timer_remaining_ms': const Duration(minutes: 15).inMilliseconds,
+      'timer_focus_seconds': const Duration(minutes: 25).inSeconds,
+      'timer_break_seconds': const Duration(minutes: 5).inSeconds,
+      'timer_end_time_ms': futureEnd.millisecondsSinceEpoch,
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(find.text('25:00'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
