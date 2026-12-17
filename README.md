@@ -9,8 +9,8 @@
 
 > [!IMPORTANT]
 > This branch preserves **version 1** of the app, as it stood on **30 November 2025**.
-> The project has since been renamed **Niyata**. See the
-> [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) branch for the current project.
+> The project has since been renamed **Niyata**, with **v2** currently in development on the
+> [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) branch.
 
 ## Overview
 
