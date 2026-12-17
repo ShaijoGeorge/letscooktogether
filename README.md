@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/icon/icon.png" width="96" alt="Niyata icon" />
   <h1>Niyata</h1>
-  <p><sub>Formerly <i>Let's Cook Together</i></sub></p>
+  <p><sub>Formerly <a href="https://github.com/ShaijoGeorge/niyata/tree/v1"><i>Let's Cook Together</i></a></sub></p>
   <p><i>A minimalist digital clock and Pomodoro timer for steady, disciplined focus.</i></p>
   <p><b>v2.0.0</b> · Active Development (<code>test</code>)</p>
 </div>
