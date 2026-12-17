@@ -44,7 +44,20 @@ void main() {
     vibrateCount = 0;
   });
 
-  test('Start begins countdown with absolute endTime', () {
+  test('Initial timer duration defaults to 25m focus and 5m break in idle state', () {
+    final service = createService();
+    addTearDown(service.dispose);
+
+    expect(service.state.sessionType, TimerSessionType.focus);
+    expect(service.state.status, TimerStatus.idle);
+    expect(service.state.focusDuration, const Duration(minutes: 25));
+    expect(service.state.breakDuration, const Duration(minutes: 5));
+    expect(service.state.remaining, const Duration(minutes: 25));
+    expect(service.state.endTime, isNull);
+    expect(service.state.formattedTime, '25:00');
+  });
+
+  test('Starting a session begins countdown with absolute endTime', () {
     final service = createService();
     addTearDown(service.dispose);
 
@@ -55,7 +68,7 @@ void main() {
     expect(service.state.formattedTime, '25:00');
   });
 
-  test('Pause stops decreasing and clears endTime', () {
+  test('Pausing a session stops decreasing and clears endTime', () {
     final service = createService();
     addTearDown(service.dispose);
 
@@ -73,7 +86,7 @@ void main() {
     expect(service.state.remaining, const Duration(minutes: 20));
   });
 
-  test('Resume continues countdown from saved remaining duration', () {
+  test('Resuming a session continues countdown from saved remaining duration', () {
     final service = createService();
     addTearDown(service.dispose);
 
@@ -92,7 +105,7 @@ void main() {
     expect(service.state.remaining, const Duration(minutes: 18));
   });
 
-  test('Reset restores original duration from running, paused, and finished', () async {
+  test('Resetting a session restores configured duration from running, paused, and finished', () async {
     final service = createService();
     addTearDown(service.dispose);
 
@@ -125,39 +138,81 @@ void main() {
     expect(service.state.remaining, const Duration(minutes: 25));
   });
 
-  test('Expiration fires completion only once and clamps negative duration to zero', () async {
+  test('Timer expiration transitions to finished and clamps negative duration to zero', () async {
     final service = createService();
     addTearDown(service.dispose);
 
     service.start();
     currentNow = currentNow.add(const Duration(minutes: 30));
     service.syncWithClock();
-    service.syncWithClock();
     await Future<void>.delayed(Duration.zero);
 
     expect(service.state.isFinished, isTrue);
     expect(service.state.remaining, Duration.zero);
+    expect(service.state.endTime, isNull);
     expect(service.state.displayText, 'DONE');
+  });
+
+  test('Completion callback and alerts are invoked only once per expiration', () async {
+    final service = createService();
+    addTearDown(service.dispose);
+
+    int finishedNotifications = 0;
+    service.addListener(() {
+      if (service.state.isFinished) {
+        finishedNotifications++;
+      }
+    });
+
+    service.start();
+    currentNow = currentNow.add(const Duration(minutes: 25));
+    service.syncWithClock();
+    service.syncWithClock();
+    service.pause();
+    service.start();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(finishedNotifications, 1);
     expect(fakeAudio.playCount, 1);
     expect(vibrateCount, 1);
   });
 
-  test('Background and return recalculates exact remaining time', () {
+  test('Focus-to-break transition switches session and starts break countdown', () async {
     final service = createService();
     addTearDown(service.dispose);
 
     service.start();
-    currentNow = currentNow.add(const Duration(minutes: 12, seconds: 30));
+    currentNow = currentNow.add(const Duration(minutes: 25));
     service.syncWithClock();
+    await Future<void>.delayed(Duration.zero);
+    expect(service.state.isFinished, isTrue);
 
-    expect(service.state.remaining, const Duration(minutes: 12, seconds: 30));
-    expect(service.state.formattedTime, '12:30');
+    service.startBreak();
+
+    expect(service.state.sessionType, TimerSessionType.breakSession);
+    expect(service.state.sessionLabel, 'BREAK');
+    expect(service.state.isRunning, isTrue);
+    expect(service.state.remaining, const Duration(minutes: 5));
+    expect(service.state.formattedTime, '05:00');
+    expect(service.state.endTime, currentNow.add(const Duration(minutes: 5)));
+
+    currentNow = currentNow.add(const Duration(minutes: 1));
+    service.pause();
+    expect(service.state.remaining, const Duration(minutes: 4));
+
+    service.reset();
+    expect(service.state.remaining, const Duration(minutes: 5));
+    expect(service.state.status, TimerStatus.idle);
+
+    service.switchSession(TimerSessionType.focus);
+    expect(service.state.sessionType, TimerSessionType.focus);
+    expect(service.state.remaining, const Duration(minutes: 25));
   });
 
-  test('Restore running session recovers accurate remaining time', () async {
+  test('Restoring persisted running timer state recovers accurate remaining time', () async {
     final service1 = createService();
     service1.start();
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future<void>.delayed(Duration.zero);
     service1.dispose();
 
     // Simulate app closed for 7 minutes, then reopened.
@@ -170,12 +225,12 @@ void main() {
     expect(service2.state.remaining, const Duration(minutes: 18));
   });
 
-  test('Restore paused session recovers exact paused duration', () async {
+  test('Restoring persisted paused timer state recovers exact paused duration', () async {
     final service1 = createService();
     service1.start();
     currentNow = currentNow.add(const Duration(minutes: 6));
     service1.pause();
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future<void>.delayed(Duration.zero);
     service1.dispose();
 
     // Simulate app closed for 1 hour while paused.
@@ -187,6 +242,24 @@ void main() {
     expect(service2.state.isPaused, isTrue);
     expect(service2.state.remaining, const Duration(minutes: 19));
     expect(service2.state.endTime, isNull);
+  });
+
+  test('Restoring persisted expired running timer completes without alerts', () async {
+    final service1 = createService();
+    service1.start();
+    await Future<void>.delayed(Duration.zero);
+    service1.dispose();
+
+    // Simulate app closed past the 25-minute end time.
+    currentNow = currentNow.add(const Duration(minutes: 30));
+    final service2 = createService();
+    addTearDown(service2.dispose);
+    await service2.restore();
+
+    expect(service2.state.isFinished, isTrue);
+    expect(service2.state.remaining, Duration.zero);
+    expect(fakeAudio.playCount, 0);
+    expect(vibrateCount, 0);
   });
 
   test('Multiple pause and resume cycles have zero time drift', () {
@@ -205,25 +278,6 @@ void main() {
     currentNow = currentNow.add(const Duration(seconds: 30));
     service.syncWithClock();
     expect(service.state.remaining, const Duration(minutes: 12));
-  });
-
-  test('Break session reuses TimerService with 5 minute default', () {
-    final service = createService();
-    addTearDown(service.dispose);
-
-    service.startBreak();
-    expect(service.state.sessionType, TimerSessionType.breakSession);
-    expect(service.state.sessionLabel, 'BREAK');
-    expect(service.state.isRunning, isTrue);
-    expect(service.state.formattedTime, '05:00');
-
-    currentNow = currentNow.add(const Duration(minutes: 1));
-    service.pause();
-    expect(service.state.remaining, const Duration(minutes: 4));
-
-    service.reset();
-    expect(service.state.remaining, const Duration(minutes: 5));
-    expect(service.state.status, TimerStatus.idle);
   });
 
   test('Sound and vibration preferences gate completion feedback', () async {
