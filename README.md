@@ -9,7 +9,7 @@
 
 > [!IMPORTANT]
 > - **v1.0.0** (*Let's Cook Together*) is preserved on the [`v1`](https://github.com/ShaijoGeorge/niyata/tree/v1) branch.
-> - **v2.0.0** is in active development on the [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) branch and will be merged into `master` after Sprint 1.
+> - **v2.0.0** is in active development on the [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) branch and will be merged into `master` after current Sprint.
 
 ## Overview
 
