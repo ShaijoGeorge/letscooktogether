@@ -306,17 +306,13 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
   void _toggleMode() {
     setState(() {
-      if (_currentMode == AppMode.clock) {
-        _currentMode = AppMode.pomodoro;
-      } else {
-        _currentMode = AppMode.clock;
-      }
+      _currentMode = _currentMode == AppMode.clock
+          ? AppMode.pomodoro
+          : AppMode.clock;
       _isTimerFinished = false;
-      setState(() {
-        _areControlsVisible = true;
-      });
-      _startHideTimer();
+      _areControlsVisible = true;
     });
+    _startHideTimer();
   }
 
   void _toggleOrientation() {
