@@ -2,41 +2,69 @@ enum AppMode { clock, pomodoro }
 
 enum ClockFormat { h24, h12AmPm, h12 }
 
-/// Immutable state snapshot for the Pomodoro focus timer.
-class TimerState {
-  static const int defaultWorkDurationSeconds = 25 * 60;
+enum TimerSessionType { focus, breakSession }
 
-  final int totalSeconds;
-  final int remainingSeconds;
-  final bool isRunning;
-  final bool isFinished;
+enum TimerStatus { idle, running, paused, finished }
+
+/// Immutable state snapshot for the focus/break timer.
+class TimerState {
+  static const Duration defaultFocusDuration = Duration(minutes: 25);
+  static const Duration defaultBreakDuration = Duration(minutes: 5);
+
+  final TimerSessionType sessionType;
+  final TimerStatus status;
+  final Duration focusDuration;
+  final Duration breakDuration;
+  final Duration remaining;
+  final DateTime? endTime;
 
   const TimerState({
-    this.totalSeconds = defaultWorkDurationSeconds,
-    this.remainingSeconds = defaultWorkDurationSeconds,
-    this.isRunning = false,
-    this.isFinished = false,
+    this.sessionType = TimerSessionType.focus,
+    this.status = TimerStatus.idle,
+    this.focusDuration = defaultFocusDuration,
+    this.breakDuration = defaultBreakDuration,
+    this.remaining = defaultFocusDuration,
+    this.endTime,
   });
 
+  bool get isRunning => status == TimerStatus.running;
+  bool get isPaused => status == TimerStatus.paused;
+  bool get isFinished => status == TimerStatus.finished;
+  bool get isBreak => sessionType == TimerSessionType.breakSession;
+
+  Duration get configuredDuration =>
+      sessionType == TimerSessionType.focus ? focusDuration : breakDuration;
+
+  String get sessionLabel =>
+      sessionType == TimerSessionType.focus ? 'FOCUS' : 'BREAK';
+
   String get formattedTime {
-    final minutes = (remainingSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (remainingSeconds % 60).toString().padLeft(2, '0');
+    final totalSeconds = remaining <= Duration.zero
+        ? 0
+        : (remaining.inMilliseconds + 999) ~/ 1000;
+    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
 
   String get displayText => isFinished ? 'DONE' : formattedTime;
 
   TimerState copyWith({
-    int? totalSeconds,
-    int? remainingSeconds,
-    bool? isRunning,
-    bool? isFinished,
+    TimerSessionType? sessionType,
+    TimerStatus? status,
+    Duration? focusDuration,
+    Duration? breakDuration,
+    Duration? remaining,
+    DateTime? endTime,
+    bool clearEndTime = false,
   }) {
     return TimerState(
-      totalSeconds: totalSeconds ?? this.totalSeconds,
-      remainingSeconds: remainingSeconds ?? this.remainingSeconds,
-      isRunning: isRunning ?? this.isRunning,
-      isFinished: isFinished ?? this.isFinished,
+      sessionType: sessionType ?? this.sessionType,
+      status: status ?? this.status,
+      focusDuration: focusDuration ?? this.focusDuration,
+      breakDuration: breakDuration ?? this.breakDuration,
+      remaining: remaining ?? this.remaining,
+      endTime: clearEndTime ? null : (endTime ?? this.endTime),
     );
   }
 }

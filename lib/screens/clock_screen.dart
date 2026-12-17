@@ -58,7 +58,8 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     // Start auto-hide timer
     _startHideTimer();
 
-    // Check for tutorial
+    // Restore active/paused timer state and check tutorial
+    unawaited(_timerService.restore());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _checkFirstRun();
@@ -225,7 +226,13 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
             if (_currentMode == AppMode.clock)
               DigitalClock(displayText: _getFormattedTime())
             else
-              FocusScreen(timerState: timerState),
+              FocusScreen(
+                timerState: timerState,
+                onLifecycleSync: _timerService.syncWithClock,
+                onStartBreak: _timerService.startBreak,
+                onStartFocus: _timerService.startFocus,
+                onSwitchSession: _timerService.switchSession,
+              ),
 
             ClockControls(
               visible: _areControlsVisible,
