@@ -67,15 +67,15 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
     _applyWakelock();
     _applyOrientation();
+    await _timerService.restore();
+    if (!mounted) return;
+
     _timerService.enableSound = loaded.soundEnabled;
     _timerService.enableVibration = loaded.vibrationEnabled;
     _timerService.configureDurations(
       focusDuration: loaded.focusDuration,
       breakDuration: loaded.breakDuration,
     );
-
-    await _timerService.restore();
-    if (!mounted) return;
 
     if (!loaded.seenTutorial) {
       _showTutorial();
