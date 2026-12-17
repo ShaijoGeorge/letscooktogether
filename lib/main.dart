@@ -328,14 +328,10 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
   Future<void> _playBeep() async {
     try {
-      // Use a short, publicly available beep sound URL
-      await _audioPlayer.play(
-        UrlSource(
-          '[https://actions.google.com/sounds/v1/alarms/beep_short.ogg](https://actions.google.com/sounds/v1/alarms/beep_short.ogg)',
-        ),
-      );
+      await _audioPlayer.stop();
+      await _audioPlayer.play(AssetSource('audio/completion.wav'));
     } catch (e) {
-      debugPrint("Error playing sound: $e");
+      debugPrint('Error playing completion sound: $e');
     }
   }
 
