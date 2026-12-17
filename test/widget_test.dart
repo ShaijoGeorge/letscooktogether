@@ -1,8 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:niyata/main.dart';
+import 'package:niyata/app/app.dart';
+import 'package:niyata/screens/clock_screen.dart';
+import 'package:niyata/screens/settings_screen.dart';
+import 'package:niyata/screens/splash_screen.dart';
+import 'package:niyata/widgets/tutorial_dialog.dart';
 
 Future<void> _doubleTapCenter(WidgetTester tester) async {
   final center = tester.getCenter(find.byType(ClockScreen));
@@ -17,25 +21,24 @@ void main() {
     SharedPreferences.setMockInitialValues({'seenTutorial': true});
   });
 
-  testWidgets(
-    'App launches with splash screen and transitions to ClockScreen',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(const FocusClockApp());
+  testWidgets('App launches with splash screen and transitions to ClockScreen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const NiyataApp());
 
-      expect(find.byType(SplashScreen), findsOneWidget);
-      expect(find.text('Niyata'), findsOneWidget);
-      expect(find.text('v2.0.0'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('Niyata'), findsOneWidget);
+    expect(find.text('v2.0.0'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 1500));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
-      expect(find.byType(ClockScreen), findsOneWidget);
-      expect(find.byType(SplashScreen), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.byType(ClockScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Clock and Pomodoro focus modes are accessible', (
     WidgetTester tester,
@@ -98,6 +101,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(TutorialDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('SettingsScreen renders settings tiles', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    await tester.pump();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Clock Format'), findsOneWidget);
+    expect(find.text('Focus Duration'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
