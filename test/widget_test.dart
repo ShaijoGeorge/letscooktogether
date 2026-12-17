@@ -1,30 +1,103 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/main.dart';
 
+Future<void> _doubleTapCenter(WidgetTester tester) async {
+  final center = tester.getCenter(find.byType(ClockScreen));
+  await tester.tapAt(center);
+  await tester.pump(const Duration(milliseconds: 50));
+  await tester.tapAt(center);
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const FocusClockApp());
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'seenTutorial': true});
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets(
+    'App launches with splash screen and transitions to ClockScreen',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const FocusClockApp());
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.text('Niyata'), findsOneWidget);
+      expect(find.text('v2.0.0'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+
+      expect(find.byType(ClockScreen), findsOneWidget);
+      expect(find.byType(SplashScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Clock and Pomodoro focus modes are accessible', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.byIcon(Icons.access_time), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.access_time));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Clock format cycles through 12h, 24h, and 12h AM/PM', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    final amPmFinder = find.textContaining(RegExp(r'\b(AM|PM)\b'));
+    expect(amPmFinder, findsNothing);
+
+    // h12 -> h24
+    await _doubleTapCenter(tester);
+    expect(amPmFinder, findsNothing);
+
+    // h24 -> h12AmPm
+    await _doubleTapCenter(tester);
+    expect(amPmFinder, findsOneWidget);
+
+    // h12AmPm -> h12
+    await _doubleTapCenter(tester);
+    expect(amPmFinder, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Guide / controls dialog can be opened and closed', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(TutorialDialog), findsOneWidget);
+    expect(find.text('GESTURES'), findsOneWidget);
+    expect(find.text('BUTTONS'), findsOneWidget);
+
+    await tester.tap(find.text('TAP ANYWHERE TO CLOSE'));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(TutorialDialog), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
