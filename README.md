@@ -1,6 +1,7 @@
 <div align="center">
   <img src="assets/icon/icon.png" width="96" alt="Niyata icon" />
   <h1>Niyata</h1>
+  <p><sub>Formerly <i>Let's Cook Together</i></sub></p>
   <p><i>A minimalist digital clock and Pomodoro timer for steady, disciplined focus.</i></p>
   <p><b>v2.0.0</b> · Active Development (<code>test</code>)</p>
 </div>
@@ -9,7 +10,7 @@
 
 > [!NOTE]
 > **v2.0.0** is actively developed on the [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) (current) branch and will be merged into `master` after current Sprint.
-> For the original **v1.0.0** (*Let's Cook Together*) release, see the [`v1`](https://github.com/ShaijoGeorge/niyata/tree/v1) branch.
+> For the **v1.0.0** (*Let's Cook Together*) release, see the [`v1`](https://github.com/ShaijoGeorge/niyata/tree/v1) branch.
 
 ## Overview
 
