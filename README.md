@@ -10,7 +10,7 @@
 > [!IMPORTANT]
 > This branch preserves **version 1** of the app, as it stood on **30 November 2025**.
 > The project has since been renamed **Niyata**. See the
-> [`master` branch](https://github.com/ShaijoGeorge/niyata/tree/master) for the current project.
+> [`test`](https://github.com/ShaijoGeorge/niyata/tree/test) branch for the current project.
 
 ## Overview
 
@@ -67,5 +67,5 @@ Copyright © 2025-2026 Shaijo George. All rights reserved. See [LICENSE](LICENSE
 ---
 
 <div align="center">
-  <sub>Designed and developed by <a href="https://github.com/ShaijoGeorge">Shaijo George</a> · <a href="https://shaijogeorge.vercel.app/">Portfolio</a></sub>
+  <sub>Designed and developed by <a href="https://shaijogeorge.vercel.app/">Shaijo George</a></sub>
 </div>
