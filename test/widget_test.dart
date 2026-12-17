@@ -7,6 +7,7 @@ import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
+import 'package:niyata/widgets/digital_clock.dart';
 import 'package:niyata/widgets/tutorial_dialog.dart';
 
 Future<void> _doubleTapCenter(WidgetTester tester) async {
@@ -22,24 +23,25 @@ void main() {
     SharedPreferences.setMockInitialValues({'seenTutorial': true});
   });
 
-  testWidgets('App launches with splash screen and transitions to ClockScreen', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const NiyataApp());
+  testWidgets(
+    'App launches with splash screen and transitions to ClockScreen',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const NiyataApp());
 
-    expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('Niyata'), findsOneWidget);
-    expect(find.text('v2.0.0'), findsOneWidget);
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.text('Niyata'), findsOneWidget);
+      expect(find.text('v2.0.0'), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1500));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
 
-    expect(find.byType(ClockScreen), findsOneWidget);
-    expect(find.byType(SplashScreen), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.byType(ClockScreen), findsOneWidget);
+      expect(find.byType(SplashScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Clock and Pomodoro focus modes are accessible', (
     WidgetTester tester,
@@ -68,7 +70,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
     await tester.pump();
 
-    final amPmFinder = find.textContaining(RegExp(r'\b(AM|PM)\b'));
+    final amPmFinder = find.descendant(
+      of: find.byType(DigitalClock),
+      matching: find.textContaining(RegExp(r'\b(AM|PM)\b')),
+    );
     expect(amPmFinder, findsNothing);
 
     // h12 -> h24
@@ -148,4 +153,104 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Controls auto-hide after 3s and reappear on tap', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<AnimatedOpacity>(find.byType(AnimatedOpacity).first)
+          .opacity,
+      1.0,
+    );
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      tester
+          .widget<AnimatedOpacity>(find.byType(AnimatedOpacity).first)
+          .opacity,
+      0.0,
+    );
+
+    await tester.tapAt(tester.getCenter(find.byType(ClockScreen)));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(
+      tester
+          .widget<AnimatedOpacity>(find.byType(AnimatedOpacity).first)
+          .opacity,
+      1.0,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Visible format, start/pause, and reset controls work', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+
+    // Visible format button cycles 12H -> 24H -> AM·PM -> 12H
+    expect(find.text('12H'), findsOneWidget);
+    await tester.tap(find.text('12H'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('24H'), findsOneWidget);
+
+    await tester.tap(find.text('24H'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('AM·PM'), findsOneWidget);
+
+    // Switch to Pomodoro and use visible Start/Pause & Reset buttons
+    await tester.tap(find.byIcon(Icons.timer_outlined));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('FOCUS'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('25:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Touch targets meet 48x48 minimum and landscape renders cleanly',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 360);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+
+      for (final icon in [
+        Icons.info_outline,
+        Icons.settings_outlined,
+        Icons.screen_rotation_alt,
+        Icons.timer_outlined,
+      ]) {
+        final size = tester.getSize(
+          find.ancestor(
+            of: find.byIcon(icon),
+            matching: find.byType(IconButton),
+          ),
+        );
+        expect(size.width, greaterThanOrEqualTo(48.0));
+        expect(size.height, greaterThanOrEqualTo(48.0));
+      }
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

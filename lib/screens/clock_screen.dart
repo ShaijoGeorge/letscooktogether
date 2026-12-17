@@ -107,12 +107,15 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _showTutorial() {
-    showDialog(
+  Future<void> _showTutorial() async {
+    _hideControlsTimer?.cancel();
+    await showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.9),
       builder: (context) => const TutorialDialog(),
     );
+    if (!mounted) return;
+    _startHideTimer();
   }
 
   void _applyPreferences(AppPreferences updated) {
@@ -219,6 +222,17 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     unawaited(_preferencesService.savePreferences(updated));
   }
 
+  String _formatBadgeLabel() {
+    switch (_prefs.clockFormat) {
+      case ClockFormat.h12:
+        return '12H';
+      case ClockFormat.h12AmPm:
+        return 'AM·PM';
+      case ClockFormat.h24:
+        return '24H';
+    }
+  }
+
   String _getFormattedTime() {
     final showSeconds = _prefs.showSeconds;
     final String pattern;
@@ -278,10 +292,22 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
             else
               FocusScreen(
                 timerState: timerState,
+                controlsVisible: _areControlsVisible,
                 onLifecycleSync: _timerService.syncWithClock,
+                onToggleStartPause: () {
+                  _startHideTimer();
+                  _timerService.toggleStartPause();
+                },
+                onReset: () {
+                  _startHideTimer();
+                  _timerService.reset();
+                },
                 onStartBreak: _timerService.startBreak,
                 onStartFocus: _timerService.startFocus,
-                onSwitchSession: _timerService.switchSession,
+                onSwitchSession: (type) {
+                  _startHideTimer();
+                  _timerService.switchSession(type);
+                },
               ),
 
             ClockControls(
@@ -290,8 +316,13 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
               formattedDate: (_currentMode == AppMode.clock && _prefs.showDate)
                   ? DateFormat('EEEE, MMM d').format(_currentTime).toUpperCase()
                   : null,
+              formatLabel: _formatBadgeLabel(),
               onShowGuide: _showTutorial,
               onOpenSettings: _openSettings,
+              onToggleFormat: () {
+                _startHideTimer();
+                _toggleFormat();
+              },
               onToggleOrientation: _toggleOrientation,
               onToggleMode: _toggleMode,
             ),

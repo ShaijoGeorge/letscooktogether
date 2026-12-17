@@ -6,7 +6,10 @@ import '../widgets/focus_timer.dart';
 /// Focus mode view observing app lifecycle transitions to keep timer synced.
 class FocusScreen extends StatefulWidget {
   final TimerState timerState;
+  final bool controlsVisible;
   final VoidCallback onLifecycleSync;
+  final VoidCallback? onToggleStartPause;
+  final VoidCallback? onReset;
   final VoidCallback? onStartBreak;
   final VoidCallback? onStartFocus;
   final ValueChanged<TimerSessionType>? onSwitchSession;
@@ -15,6 +18,9 @@ class FocusScreen extends StatefulWidget {
     super.key,
     required this.timerState,
     required this.onLifecycleSync,
+    this.controlsVisible = true,
+    this.onToggleStartPause,
+    this.onReset,
     this.onStartBreak,
     this.onStartFocus,
     this.onSwitchSession,
@@ -50,6 +56,9 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return FocusTimer(
       timerState: widget.timerState,
+      controlsVisible: widget.controlsVisible,
+      onToggleStartPause: widget.onToggleStartPause,
+      onReset: widget.onReset,
       onStartBreak: widget.onStartBreak,
       onStartFocus: widget.onStartFocus,
       onSwitchSession: widget.onSwitchSession,

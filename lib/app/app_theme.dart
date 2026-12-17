@@ -11,10 +11,12 @@ class AppTheme {
   static const Color primaryText = Colors.white;
   static const Color secondaryText = Colors.white70;
   static const Color subtleText = Colors.white54;
-  static const Color mutedText = Colors.white24;
-  static const Color footerText = Colors.white30;
+  static const Color mutedText = Colors.white38;
+  static const Color footerText = Colors.white38;
 
   static const String fontFamily = 'Inter';
+  static const double controlIconSize = 26.0;
+  static const double minTouchTarget = 48.0;
 
   static ThemeData get themeData {
     return ThemeData(
@@ -30,7 +32,8 @@ class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           foregroundColor: mutedText,
-          iconSize: 32,
+          iconSize: controlIconSize,
+          minimumSize: const Size(minTouchTarget, minTouchTarget),
         ),
       ),
     );
@@ -49,16 +52,19 @@ class AppTheme {
 
   static const TextStyle dateTextStyle = TextStyle(
     color: mutedText,
-    fontSize: 16,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
     fontFamily: fontFamily,
-    letterSpacing: 1.5,
+    letterSpacing: 1.6,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
   static const TextStyle helperTextStyle = TextStyle(
     color: mutedText,
-    fontSize: 10,
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
     fontFamily: fontFamily,
+    letterSpacing: 1.2,
   );
 
   static const TextStyle sectionHeadingStyle = TextStyle(
@@ -83,4 +89,3 @@ class AppTheme {
     fontFamily: fontFamily,
   );
 }
-
