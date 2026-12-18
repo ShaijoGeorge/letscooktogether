@@ -19,6 +19,7 @@ void main() {
     expect(prefs.clockFormat, ClockFormat.h12);
     expect(prefs.isLandscape, isTrue);
     expect(prefs.showSeconds, isTrue);
+    expect(prefs.showMilliseconds, isFalse);
     expect(prefs.showDate, isTrue);
     expect(prefs.keepScreenAwake, isTrue);
     expect(prefs.focusDurationMinutes, 25);
@@ -36,6 +37,7 @@ void main() {
       clockFormat: ClockFormat.h24,
       isLandscape: true,
       showSeconds: false,
+      showMilliseconds: true,
       showDate: false,
       keepScreenAwake: false,
       focusDurationMinutes: 45,
@@ -51,6 +53,7 @@ void main() {
     expect(loaded.clockFormat, ClockFormat.h24);
     expect(loaded.isLandscape, isTrue);
     expect(loaded.showSeconds, isFalse);
+    expect(loaded.showMilliseconds, isTrue);
     expect(loaded.showDate, isFalse);
     expect(loaded.keepScreenAwake, isFalse);
     expect(loaded.focusDurationMinutes, 45);

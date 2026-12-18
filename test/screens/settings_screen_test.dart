@@ -23,6 +23,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Clock Format'), findsOneWidget);
     expect(find.text('Show Seconds'), findsOneWidget);
+    expect(find.text('Show Milliseconds'), findsOneWidget);
     expect(find.text('Show Date'), findsOneWidget);
     expect(find.text('Keep Screen Awake'), findsOneWidget);
     expect(find.text('Focus Duration'), findsOneWidget);
@@ -35,6 +36,8 @@ void main() {
     expect(latestPrefs?.focusDurationMinutes, 30);
     expect(find.text('30 min'), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('Break Duration'), 200);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.remove_circle_outline).last);
     await tester.pump();
     expect(latestPrefs?.breakDurationMinutes, 4);
@@ -64,6 +67,19 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.ancestor(
+          of: find.text('Show Milliseconds'),
+          matching: find.byType(SettingsTile),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pump();
+    expect(latestPrefs?.showMilliseconds, isTrue);
+    expect(latestPrefs?.showSeconds, isTrue);
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
           of: find.text('Show Seconds'),
           matching: find.byType(SettingsTile),
         ),
@@ -72,6 +88,7 @@ void main() {
     );
     await tester.pump();
     expect(latestPrefs?.showSeconds, isFalse);
+    expect(latestPrefs?.showMilliseconds, isFalse);
 
     await tester.scrollUntilVisible(
       find.text('Completion Vibration'),
