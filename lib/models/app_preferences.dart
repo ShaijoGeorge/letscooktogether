@@ -39,6 +39,18 @@ enum AppFont {
   });
 }
 
+/// Supported visual layouts for the main clock display.
+enum ClockLayout {
+  classic('Classic'),
+  editorial('Editorial'),
+  compact('Compact'),
+  stacked('Stacked');
+
+  final String displayName;
+
+  const ClockLayout(this.displayName);
+}
+
 /// Immutable user preferences for Niyata.
 class AppPreferences {
   static const int minFocusMinutes = 5;
@@ -58,6 +70,7 @@ class AppPreferences {
   final ClockFormat clockFormat;
   final ClockFont clockFont;
   final AppFont appFont;
+  final ClockLayout clockLayout;
   final double clockScale;
   final bool isLandscape;
   final bool showSeconds;
@@ -74,6 +87,7 @@ class AppPreferences {
     this.clockFormat = ClockFormat.h12,
     this.clockFont = ClockFont.inter,
     this.appFont = AppFont.inter,
+    this.clockLayout = ClockLayout.classic,
     this.clockScale = defaultClockScale,
     this.isLandscape = true,
     this.showSeconds = true,
@@ -108,6 +122,7 @@ class AppPreferences {
     ClockFormat? clockFormat,
     ClockFont? clockFont,
     AppFont? appFont,
+    ClockLayout? clockLayout,
     double? clockScale,
     bool? isLandscape,
     bool? showSeconds,
@@ -124,6 +139,7 @@ class AppPreferences {
       clockFormat: clockFormat ?? this.clockFormat,
       clockFont: clockFont ?? this.clockFont,
       appFont: appFont ?? this.appFont,
+      clockLayout: clockLayout ?? this.clockLayout,
       clockScale: clockScale != null
           ? clampClockScale(clockScale)
           : this.clockScale,
