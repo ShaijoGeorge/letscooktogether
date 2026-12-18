@@ -40,6 +40,13 @@ void main() {
     expect(latestPrefs?.appFont, AppFont.spaceGrotesk);
     expect(AppTheme.appFontNotifier.value, AppFont.spaceGrotesk);
 
+    await tester.scrollUntilVisible(find.text('Clock Layout'), 200);
+    await tester.pump();
+    expect(find.text('Clock Layout'), findsOneWidget);
+    await tester.tap(find.text('Editorial'));
+    await tester.pump();
+    expect(latestPrefs?.clockLayout, ClockLayout.editorial);
+
     await tester.scrollUntilVisible(find.text('Clock Size'), 200);
     await tester.pump();
     expect(find.text('Clock Size'), findsOneWidget);

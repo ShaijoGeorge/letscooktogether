@@ -77,6 +77,7 @@ class AppTheme {
     Color color = secondaryText,
     ClockFont clockFont = ClockFont.inter,
   }) {
+    final isDigital = clockFont == ClockFont.digital7;
     return TextStyle(
       fontSize: 44,
       fontWeight: FontWeight.w600,
@@ -84,6 +85,7 @@ class AppTheme {
       color: color,
       fontFamily: clockFont.fontFamily,
       letterSpacing: 2.0,
+      fontFeatures: isDigital ? null : const [FontFeature.tabularFigures()],
     );
   }
 

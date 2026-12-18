@@ -11,7 +11,7 @@ import '../models/timer_state.dart';
 import '../services/preferences_service.dart';
 import '../services/timer_service.dart';
 import '../widgets/clock_controls.dart';
-import '../widgets/digital_clock.dart';
+import '../widgets/clock_layouts.dart';
 import '../widgets/onboarding_tour.dart';
 import '../widgets/rotation_overlay.dart';
 import '../widgets/tutorial_dialog.dart';
@@ -391,9 +391,44 @@ class _ClockScreenState extends State<ClockScreen>
     return DateFormat('a').format(_currentTime);
   }
 
+  ClockDisplayData _buildClockData() {
+    final is24 = _prefs.clockFormat == ClockFormat.h24;
+    final hoursText = DateFormat(is24 ? 'HH' : 'h').format(_currentTime);
+    final minutesText = DateFormat('mm').format(_currentTime);
+    final showMilliseconds = _prefs.showMilliseconds;
+    final showSeconds = _prefs.showSeconds || showMilliseconds;
+    final msSuffix = showMilliseconds
+        ? '.${(_currentTime.millisecond ~/ 10).toString().padLeft(2, '0')}'
+        : '';
+    final secondsText = showSeconds
+        ? '${DateFormat('ss').format(_currentTime)}$msSuffix'
+        : null;
+    final formattedDate = _prefs.showDate
+        ? DateFormat('EEEE, MMM d').format(_currentTime).toUpperCase()
+        : null;
+
+    return ClockDisplayData(
+      hoursText: hoursText,
+      minutesText: minutesText,
+      secondsText: secondsText,
+      fullTimeText: _getFormattedTime(),
+      periodText: _getPeriodText(),
+      dateText: formattedDate,
+      clockFont: _prefs.clockFont,
+      clockScale: _prefs.clockScale,
+      showWordmark: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final timerState = _timerService.state;
+    final clockData = _buildClockData();
+    final showCornerDate =
+        _currentMode == AppMode.clock &&
+        _prefs.showDate &&
+        (_prefs.clockLayout == ClockLayout.classic ||
+            _prefs.clockLayout == ClockLayout.stacked);
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -431,12 +466,9 @@ class _ClockScreenState extends State<ClockScreen>
             child: Stack(
               children: [
                 if (_currentMode == AppMode.clock)
-                  DigitalClock(
-                    displayText: _getFormattedTime(),
-                    periodText: _getPeriodText(),
-                    clockFont: _prefs.clockFont,
-                    clockScale: _prefs.clockScale,
-                    showWordmark: true,
+                  ClockLayoutView(
+                    layout: _prefs.clockLayout,
+                    data: clockData,
                   )
                 else
                   FocusScreen(
@@ -464,12 +496,7 @@ class _ClockScreenState extends State<ClockScreen>
                 ClockControls(
                   visible: _areControlsVisible,
                   currentMode: _currentMode,
-                  formattedDate:
-                      (_currentMode == AppMode.clock && _prefs.showDate)
-                      ? DateFormat(
-                          'EEEE, MMM d',
-                        ).format(_currentTime).toUpperCase()
-                      : null,
+                  formattedDate: showCornerDate ? clockData.dateText : null,
                   formatLabel: _formatBadgeLabel(),
                   onShowGuide: _showTutorial,
                   onOpenSettings: _openSettings,

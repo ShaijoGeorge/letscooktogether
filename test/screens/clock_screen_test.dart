@@ -10,6 +10,7 @@ import 'package:niyata/screens/rotation_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
 import 'package:niyata/screens/splash_screen.dart';
 import 'package:niyata/screens/welcome_screen.dart';
+import 'package:niyata/widgets/clock_layouts.dart';
 import 'package:niyata/widgets/digital_clock.dart';
 import 'package:niyata/widgets/onboarding_tour.dart';
 import 'package:niyata/widgets/rotation_overlay.dart';
@@ -431,6 +432,25 @@ void main() {
     expect(clockWidget.clockFont, ClockFont.digital7);
     expect(clockWidget.clockScale, 0.75);
     expect(AppTheme.appFontNotifier.value, AppFont.robotoMono);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ClockScreen restores and renders saved ClockLayout', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'seenTutorial': true,
+      'pref_clock_layout': 'stacked',
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final layoutView = tester.widget<ClockLayoutView>(
+      find.byType(ClockLayoutView),
+    );
+    expect(layoutView.layout, ClockLayout.stacked);
     expect(tester.takeException(), isNull);
   });
 }

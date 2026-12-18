@@ -19,6 +19,7 @@ void main() {
     expect(prefs.clockFormat, ClockFormat.h12);
     expect(prefs.clockFont, ClockFont.inter);
     expect(prefs.appFont, AppFont.inter);
+    expect(prefs.clockLayout, ClockLayout.classic);
     expect(prefs.clockScale, 1.0);
     expect(prefs.isLandscape, isTrue);
     expect(prefs.showSeconds, isTrue);
@@ -40,6 +41,7 @@ void main() {
       clockFormat: ClockFormat.h24,
       clockFont: ClockFont.digital7,
       appFont: AppFont.jetbrainsMono,
+      clockLayout: ClockLayout.editorial,
       clockScale: 1.25,
       isLandscape: true,
       showSeconds: false,
@@ -59,6 +61,7 @@ void main() {
     expect(loaded.clockFormat, ClockFormat.h24);
     expect(loaded.clockFont, ClockFont.digital7);
     expect(loaded.appFont, AppFont.jetbrainsMono);
+    expect(loaded.clockLayout, ClockLayout.editorial);
     expect(loaded.clockScale, 1.25);
     expect(loaded.isLandscape, isTrue);
     expect(loaded.showSeconds, isFalse);
@@ -102,6 +105,7 @@ void main() {
       'pref_clock_format': 'invalid_format',
       'pref_clock_font': 'unknown_clock_font',
       'pref_app_font': 'unknown_app_font',
+      'pref_clock_layout': 'unknown_layout',
       'pref_clock_scale': 3.5,
       'pref_focus_minutes': 999,
       'pref_break_minutes': -5,
@@ -114,6 +118,7 @@ void main() {
     expect(prefs.clockFormat, ClockFormat.h12);
     expect(prefs.clockFont, ClockFont.inter);
     expect(prefs.appFont, AppFont.inter);
+    expect(prefs.clockLayout, ClockLayout.classic);
     expect(prefs.clockScale, AppPreferences.maxClockScale);
     expect(prefs.focusDurationMinutes, AppPreferences.maxFocusMinutes);
     expect(prefs.breakDurationMinutes, AppPreferences.minBreakMinutes);
