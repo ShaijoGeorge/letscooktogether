@@ -190,6 +190,7 @@ void main() {
           .opacity,
       0.0,
     );
+    expect(find.text('NIYATA'), findsOneWidget);
 
     await tester.tapAt(tester.getCenter(find.byType(ClockScreen)));
     await tester.pump(const Duration(milliseconds: 350));

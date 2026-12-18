@@ -362,7 +362,10 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
             child: Stack(
               children: [
                 if (_currentMode == AppMode.clock)
-                  DigitalClock(displayText: _getFormattedTime())
+                  DigitalClock(
+                    displayText: _getFormattedTime(),
+                    showWordmark: true,
+                  )
                 else
                   FocusScreen(
                     timerState: timerState,

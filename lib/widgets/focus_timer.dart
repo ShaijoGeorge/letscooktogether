@@ -51,6 +51,7 @@ class FocusTimer extends StatelessWidget {
             displayText: timerState.displayText,
             textColor: textColor,
             helperText: helperText,
+            showWordmark: !controlsVisible && !timerState.isFinished,
           ),
 
           // Subtle Session Type Label (Top Center)

@@ -43,6 +43,25 @@ void main() {
       find.bySemanticsLabel(RegExp('Focus timer 25 minutes remaining')),
       findsOneWidget,
     );
+    expect(find.text('NIYATA'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('DigitalClock renders subtle NIYATA wordmark when enabled', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DigitalClock(
+            displayText: '10:45:30',
+            showWordmark: true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('NIYATA'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
