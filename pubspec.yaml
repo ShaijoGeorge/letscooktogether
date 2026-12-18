@@ -72,6 +72,26 @@ flutter:
           weight: 700
         - asset: assets/fonts/Inter-Black.ttf
           weight: 900
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Variable.ttf
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexMono-Bold.ttf
+          weight: 700
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+    - family: Digital7
+      fonts:
+        - asset: assets/fonts/Digital7-Mono.ttf
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
