@@ -9,6 +9,7 @@ class PreferencesService {
   static const String _clockFormatKey = 'pref_clock_format';
   static const String _clockFontKey = 'pref_clock_font';
   static const String _appFontKey = 'pref_app_font';
+  static const String _clockScaleKey = 'pref_clock_scale';
   static const String _isLandscapeKey = 'pref_is_landscape';
   static const String _showSecondsKey = 'pref_show_seconds';
   static const String _showMillisecondsKey = 'pref_show_milliseconds';
@@ -61,10 +62,14 @@ class PreferencesService {
     final rawBreak =
         prefs.getInt(_breakMinutesKey) ?? AppPreferences.defaultBreakMinutes;
 
+    final rawScale =
+        prefs.getDouble(_clockScaleKey) ?? AppPreferences.defaultClockScale;
+
     return AppPreferences(
       clockFormat: clockFormat,
       clockFont: clockFont,
       appFont: appFont,
+      clockScale: AppPreferences.clampClockScale(rawScale),
       isLandscape: prefs.getBool(_isLandscapeKey) ?? true,
       showSeconds: prefs.getBool(_showSecondsKey) ?? true,
       showMilliseconds: prefs.getBool(_showMillisecondsKey) ?? false,
@@ -84,6 +89,10 @@ class PreferencesService {
       await prefs.setString(_clockFormatKey, preferences.clockFormat.name);
       await prefs.setString(_clockFontKey, preferences.clockFont.name);
       await prefs.setString(_appFontKey, preferences.appFont.name);
+      await prefs.setDouble(
+        _clockScaleKey,
+        AppPreferences.clampClockScale(preferences.clockScale),
+      );
       await prefs.setBool(_isLandscapeKey, preferences.isLandscape);
       await prefs.setBool(_showSecondsKey, preferences.showSeconds);
       await prefs.setBool(_showMillisecondsKey, preferences.showMilliseconds);
