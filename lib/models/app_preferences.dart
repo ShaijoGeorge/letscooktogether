@@ -51,9 +51,14 @@ class AppPreferences {
   static const int breakStepMinutes = 1;
   static const int defaultBreakMinutes = 5;
 
+  static const double minClockScale = 0.60;
+  static const double maxClockScale = 1.50;
+  static const double defaultClockScale = 1.0;
+
   final ClockFormat clockFormat;
   final ClockFont clockFont;
   final AppFont appFont;
+  final double clockScale;
   final bool isLandscape;
   final bool showSeconds;
   final bool showMilliseconds;
@@ -69,6 +74,7 @@ class AppPreferences {
     this.clockFormat = ClockFormat.h12,
     this.clockFont = ClockFont.inter,
     this.appFont = AppFont.inter,
+    this.clockScale = defaultClockScale,
     this.isLandscape = true,
     this.showSeconds = true,
     this.showMilliseconds = false,
@@ -91,6 +97,10 @@ class AppPreferences {
     return minutes.clamp(minBreakMinutes, maxBreakMinutes);
   }
 
+  static double clampClockScale(double scale) {
+    return scale.clamp(minClockScale, maxClockScale).toDouble();
+  }
+
   Duration get focusDuration => Duration(minutes: focusDurationMinutes);
   Duration get breakDuration => Duration(minutes: breakDurationMinutes);
 
@@ -98,6 +108,7 @@ class AppPreferences {
     ClockFormat? clockFormat,
     ClockFont? clockFont,
     AppFont? appFont,
+    double? clockScale,
     bool? isLandscape,
     bool? showSeconds,
     bool? showMilliseconds,
@@ -113,6 +124,9 @@ class AppPreferences {
       clockFormat: clockFormat ?? this.clockFormat,
       clockFont: clockFont ?? this.clockFont,
       appFont: appFont ?? this.appFont,
+      clockScale: clockScale != null
+          ? clampClockScale(clockScale)
+          : this.clockScale,
       isLandscape: isLandscape ?? this.isLandscape,
       showSeconds: showSeconds ?? this.showSeconds,
       showMilliseconds: showMilliseconds ?? this.showMilliseconds,

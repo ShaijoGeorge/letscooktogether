@@ -9,6 +9,7 @@ import 'digital_clock.dart';
 class FocusTimer extends StatelessWidget {
   final TimerState timerState;
   final ClockFont clockFont;
+  final double clockScale;
   final bool controlsVisible;
   final VoidCallback? onToggleStartPause;
   final VoidCallback? onReset;
@@ -20,6 +21,7 @@ class FocusTimer extends StatelessWidget {
     super.key,
     required this.timerState,
     this.clockFont = ClockFont.inter,
+    this.clockScale = AppPreferences.defaultClockScale,
     this.controlsVisible = true,
     this.onToggleStartPause,
     this.onReset,
@@ -53,6 +55,7 @@ class FocusTimer extends StatelessWidget {
           DigitalClock(
             displayText: timerState.displayText,
             clockFont: clockFont,
+            clockScale: clockScale,
             textColor: textColor,
             helperText: helperText,
             showWordmark: !controlsVisible && !timerState.isFinished,

@@ -64,12 +64,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildFontPreviewCard() {
+    final previewScale = _prefs.clockScale.clamp(0.60, 1.50);
     final clockStyle = AppTheme.displayTextStyle(
       clockFont: _prefs.clockFont,
-    ).copyWith(fontSize: 38, letterSpacing: _prefs.clockFont == ClockFont.digital7 ? 1.5 : 2.0);
+    ).copyWith(
+      fontSize: 32 * previewScale,
+      letterSpacing: _prefs.clockFont == ClockFont.digital7 ? 1.5 : 2.0,
+    );
     final periodStyle = AppTheme.periodTextStyle(
       clockFont: _prefs.clockFont,
-    ).copyWith(fontSize: 14, letterSpacing: 1.2);
+    ).copyWith(
+      fontSize: 12 * previewScale,
+      letterSpacing: 1.2,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -101,10 +108,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text('12:45:09', style: clockStyle),
-              const SizedBox(width: 6),
-              Text('PM', style: periodStyle),
-              const Spacer(),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text('12:45:09', style: clockStyle),
+                      const SizedBox(width: 6),
+                      Text('PM', style: periodStyle),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
               Text(
                 'FRI, DEC 18',
                 style: TextStyle(
@@ -217,6 +236,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildClockScaleCard() {
+    final percent = (_prefs.clockScale * 100).round();
+    final isDefault = percent == 100;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.format_size,
+                color: AppTheme.secondaryText,
+                size: 22,
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Clock Size',
+                      style: TextStyle(
+                        color: AppTheme.primaryText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Scale clock digits (60%–150%)',
+                      style: TextStyle(
+                        color: AppTheme.subtleText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isDefault)
+                TextButton(
+                  onPressed: () => _update(
+                    _prefs.copyWith(clockScale: AppPreferences.defaultClockScale),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.subtleText,
+                    minimumSize: const Size(48, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: const Text('Reset', style: TextStyle(fontSize: 12)),
+                ),
+              Text(
+                '$percent%',
+                style: const TextStyle(
+                  color: AppTheme.primaryText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: _prefs.clockScale,
+            min: AppPreferences.minClockScale,
+            max: AppPreferences.maxClockScale,
+            divisions: 18,
+            activeColor: AppTheme.primaryText,
+            inactiveColor: AppTheme.surfaceBorder,
+            onChanged: (value) => _update(_prefs.copyWith(clockScale: value)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStepper({
     required String label,
     required bool canDecrement,
@@ -295,6 +396,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _update(_prefs.copyWith(appFont: font));
             },
           ),
+          _buildClockScaleCard(),
           SettingsTile(
             icon: Icons.access_time,
             title: 'Clock Format',
