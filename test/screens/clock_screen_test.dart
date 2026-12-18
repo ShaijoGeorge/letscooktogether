@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:niyata/app/app.dart';
+import 'package:niyata/app/app_theme.dart';
+import 'package:niyata/models/app_preferences.dart';
 import 'package:niyata/screens/clock_screen.dart';
 import 'package:niyata/screens/rotation_screen.dart';
 import 'package:niyata/screens/settings_screen.dart';
@@ -409,4 +411,24 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('ClockScreen restores and applies saved ClockFont and AppFont', (
+    WidgetTester tester,
+  ) async {
+    addTearDown(() => AppTheme.appFontNotifier.value = AppFont.inter);
+    SharedPreferences.setMockInitialValues({
+      'seenTutorial': true,
+      'pref_clock_font': 'digital7',
+      'pref_app_font': 'robotoMono',
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final clockWidget = tester.widget<DigitalClock>(find.byType(DigitalClock));
+    expect(clockWidget.clockFont, ClockFont.digital7);
+    expect(AppTheme.appFontNotifier.value, AppFont.robotoMono);
+    expect(tester.takeException(), isNull);
+  });
 }

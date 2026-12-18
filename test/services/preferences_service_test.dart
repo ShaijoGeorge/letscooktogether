@@ -17,6 +17,8 @@ void main() {
     final prefs = await service.loadPreferences();
 
     expect(prefs.clockFormat, ClockFormat.h12);
+    expect(prefs.clockFont, ClockFont.inter);
+    expect(prefs.appFont, AppFont.inter);
     expect(prefs.isLandscape, isTrue);
     expect(prefs.showSeconds, isTrue);
     expect(prefs.showMilliseconds, isFalse);
@@ -35,6 +37,8 @@ void main() {
     final service = PreferencesService();
     const expected = AppPreferences(
       clockFormat: ClockFormat.h24,
+      clockFont: ClockFont.digital7,
+      appFont: AppFont.jetbrainsMono,
       isLandscape: true,
       showSeconds: false,
       showMilliseconds: true,
@@ -51,6 +55,8 @@ void main() {
     final loaded = await service.loadPreferences();
 
     expect(loaded.clockFormat, ClockFormat.h24);
+    expect(loaded.clockFont, ClockFont.digital7);
+    expect(loaded.appFont, AppFont.jetbrainsMono);
     expect(loaded.isLandscape, isTrue);
     expect(loaded.showSeconds, isFalse);
     expect(loaded.showMilliseconds, isTrue);
@@ -91,6 +97,8 @@ void main() {
   test('Missing or invalid stored values fall back safely to valid defaults/bounds', () async {
     SharedPreferences.setMockInitialValues({
       'pref_clock_format': 'invalid_format',
+      'pref_clock_font': 'unknown_clock_font',
+      'pref_app_font': 'unknown_app_font',
       'pref_focus_minutes': 999,
       'pref_break_minutes': -5,
       // Omit boolean keys to verify missing-key defaults.
@@ -100,6 +108,8 @@ void main() {
     final prefs = await service.loadPreferences();
 
     expect(prefs.clockFormat, ClockFormat.h12);
+    expect(prefs.clockFont, ClockFont.inter);
+    expect(prefs.appFont, AppFont.inter);
     expect(prefs.focusDurationMinutes, AppPreferences.maxFocusMinutes);
     expect(prefs.breakDurationMinutes, AppPreferences.minBreakMinutes);
     expect(prefs.showSeconds, isTrue);
