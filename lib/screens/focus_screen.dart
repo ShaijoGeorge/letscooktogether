@@ -8,6 +8,7 @@ import '../widgets/focus_timer.dart';
 class FocusScreen extends StatefulWidget {
   final TimerState timerState;
   final ClockFont clockFont;
+  final double clockScale;
   final bool controlsVisible;
   final VoidCallback onLifecycleSync;
   final VoidCallback? onToggleStartPause;
@@ -21,6 +22,7 @@ class FocusScreen extends StatefulWidget {
     required this.timerState,
     required this.onLifecycleSync,
     this.clockFont = ClockFont.inter,
+    this.clockScale = AppPreferences.defaultClockScale,
     this.controlsVisible = true,
     this.onToggleStartPause,
     this.onReset,
@@ -60,6 +62,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     return FocusTimer(
       timerState: widget.timerState,
       clockFont: widget.clockFont,
+      clockScale: widget.clockScale,
       controlsVisible: widget.controlsVisible,
       onToggleStartPause: widget.onToggleStartPause,
       onReset: widget.onReset,

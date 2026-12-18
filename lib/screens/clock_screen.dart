@@ -435,12 +435,14 @@ class _ClockScreenState extends State<ClockScreen>
                     displayText: _getFormattedTime(),
                     periodText: _getPeriodText(),
                     clockFont: _prefs.clockFont,
+                    clockScale: _prefs.clockScale,
                     showWordmark: true,
                   )
                 else
                   FocusScreen(
                     timerState: timerState,
                     clockFont: _prefs.clockFont,
+                    clockScale: _prefs.clockScale,
                     controlsVisible: _areControlsVisible,
                     onLifecycleSync: _timerService.syncWithClock,
                     onToggleStartPause: () {
