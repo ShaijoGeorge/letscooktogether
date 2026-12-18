@@ -10,10 +10,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: DigitalClock(
-            displayText: '10:45:30',
-            helperText: 'PAUSED',
-          ),
+          body: DigitalClock(displayText: '10:45:30', helperText: 'PAUSED'),
         ),
       ),
     );
@@ -23,29 +20,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('DigitalClock omits empty helper text and exposes semantic label', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DigitalClock(
-            displayText: '25:00',
-            helperText: '',
-            semanticLabel: 'Focus timer 25 minutes remaining',
+  testWidgets(
+    'DigitalClock omits empty helper text and exposes semantic label',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DigitalClock(
+              displayText: '25:00',
+              helperText: '',
+              semanticLabel: 'Focus timer 25 minutes remaining',
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('25:00'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel(RegExp('Focus timer 25 minutes remaining')),
-      findsOneWidget,
-    );
-    expect(find.text('NIYATA'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('25:00'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Focus timer 25 minutes remaining')),
+        findsOneWidget,
+      );
+      expect(find.text('NIYATA'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('DigitalClock renders subtle NIYATA wordmark when enabled', (
     WidgetTester tester,
@@ -53,10 +51,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: DigitalClock(
-            displayText: '10:45:30',
-            showWordmark: true,
-          ),
+          body: DigitalClock(displayText: '10:45:30', showWordmark: true),
         ),
       ),
     );
@@ -65,30 +60,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('DigitalClock scales cleanly at 60% and 150% without overflow in portrait and landscape', (
-    WidgetTester tester,
-  ) async {
-    for (final size in [const Size(360, 720), const Size(800, 360)]) {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
+  testWidgets(
+    'DigitalClock scales cleanly at 60% and 150% without overflow in portrait and landscape',
+    (WidgetTester tester) async {
+      for (final size in [const Size(360, 720), const Size(800, 360)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
 
-      for (final scale in [0.60, 1.0, 1.50]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: DigitalClock(
-                displayText: '12:45:09',
-                periodText: 'PM',
-                clockScale: scale,
+        for (final scale in [0.60, 1.0, 1.50]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: DigitalClock(
+                  displayText: '12:45:09',
+                  periodText: 'PM',
+                  clockScale: scale,
+                ),
               ),
             ),
-          ),
-        );
-        expect(find.textContaining('12:45:09'), findsOneWidget);
-        expect(tester.takeException(), isNull);
+          );
+          expect(find.textContaining('12:45:09'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
       }
-    }
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-  });
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    },
+  );
 }

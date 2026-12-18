@@ -38,11 +38,7 @@ class ClockLayoutView extends StatelessWidget {
   final ClockLayout layout;
   final ClockDisplayData data;
 
-  const ClockLayoutView({
-    super.key,
-    required this.layout,
-    required this.data,
-  });
+  const ClockLayoutView({super.key, required this.layout, required this.data});
 
   @override
   Widget build(BuildContext context) {
@@ -146,11 +142,7 @@ class _EditorialClockLayout extends StatelessWidget {
           style: AppTheme.displayTextStyle(clockFont: data.clockFont),
         ),
         const SizedBox(width: 36),
-        Container(
-          width: 2,
-          height: 120,
-          color: AppTheme.surfaceBorder,
-        ),
+        Container(width: 2, height: 120, color: AppTheme.surfaceBorder),
         const SizedBox(width: 36),
         Column(
           mainAxisSize: MainAxisSize.min,
@@ -344,9 +336,7 @@ class _StackedClockLayout extends StatelessWidget {
                     height: constraints.maxHeight * boxFactor,
                     child: FittedBox(
                       fit: BoxFit.contain,
-                      child: isLandscape
-                          ? _buildLandscape()
-                          : _buildPortrait(),
+                      child: isLandscape ? _buildLandscape() : _buildPortrait(),
                     ),
                   ),
                 ),

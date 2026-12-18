@@ -75,10 +75,10 @@ class FocusTimer extends StatelessWidget {
                 child: TextButton(
                   onPressed: showSessionSwitch
                       ? () => onSwitchSession!(
-                            timerState.isBreak
-                                ? TimerSessionType.focus
-                                : TimerSessionType.breakSession,
-                          )
+                          timerState.isBreak
+                              ? TimerSessionType.focus
+                              : TimerSessionType.breakSession,
+                        )
                       : null,
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.subtleText,
@@ -168,8 +168,9 @@ class FocusTimer extends StatelessWidget {
                       children: [
                         if (onToggleStartPause != null)
                           IconButton(
-                            onPressed:
-                                controlsVisible ? onToggleStartPause : null,
+                            onPressed: controlsVisible
+                                ? onToggleStartPause
+                                : null,
                             icon: Icon(
                               timerState.isRunning
                                   ? Icons.pause_rounded

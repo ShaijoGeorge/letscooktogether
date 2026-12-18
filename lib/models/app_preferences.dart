@@ -32,11 +32,7 @@ enum AppFont {
   final String displayName;
   final bool isVariable;
 
-  const AppFont(
-    this.fontFamily,
-    this.displayName, {
-    required this.isVariable,
-  });
+  const AppFont(this.fontFamily, this.displayName, {required this.isVariable});
 }
 
 /// Supported visual layouts for the main clock display.
@@ -103,8 +99,10 @@ class AppPreferences {
 
   static int clampFocusMinutes(int minutes) {
     final clamped = minutes.clamp(minFocusMinutes, maxFocusMinutes);
-    return ((clamped / focusStepMinutes).round() * focusStepMinutes)
-        .clamp(minFocusMinutes, maxFocusMinutes);
+    return ((clamped / focusStepMinutes).round() * focusStepMinutes).clamp(
+      minFocusMinutes,
+      maxFocusMinutes,
+    );
   }
 
   static int clampBreakMinutes(int minutes) {

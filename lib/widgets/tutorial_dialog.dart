@@ -172,4 +172,3 @@ class TutorialDialog extends StatelessWidget {
     );
   }
 }
-

@@ -43,9 +43,7 @@ class _RotationScreenState extends State<RotationScreen> {
       );
     } else {
       unawaited(
-        SystemChrome.setPreferredOrientations([
-          DeviceOrientation.portraitUp,
-        ]),
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
       );
     }
 

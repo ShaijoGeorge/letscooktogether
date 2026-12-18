@@ -43,14 +43,18 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
 
     _opacity = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 0.0, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween(
+          begin: 0.0,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 18,
       ),
       TweenSequenceItem(tween: ConstantTween(1.0), weight: 60),
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 0.0)
-            .chain(CurveTween(curve: Curves.easeIn)),
+        tween: Tween(
+          begin: 1.0,
+          end: 0.0,
+        ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 22,
       ),
     ]).animate(_controller);
@@ -58,12 +62,10 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
     // Subtle continuous rotation of the two opposing arrows:
     // Clockwise for Portrait -> Landscape, Anticlockwise for Landscape -> Portrait.
     final sweepEnd = _isCurrentlyPortrait ? math.pi * 0.45 : -math.pi * 0.45;
-    _arrowSweep = Tween<double>(begin: 0.0, end: sweepEnd).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOut,
-      ),
-    );
+    _arrowSweep = Tween<double>(
+      begin: 0.0,
+      end: sweepEnd,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && !_completed && mounted) {
@@ -121,20 +123,36 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    _bar(12, 2.5, AppTheme.subtleText,
-                                        const EdgeInsets.only(top: 6)),
-                                    _bar(14, 2.5, AppTheme.secondaryText,
-                                        const EdgeInsets.only(bottom: 6)),
+                                    _bar(
+                                      12,
+                                      2.5,
+                                      AppTheme.subtleText,
+                                      const EdgeInsets.only(top: 6),
+                                    ),
+                                    _bar(
+                                      14,
+                                      2.5,
+                                      AppTheme.secondaryText,
+                                      const EdgeInsets.only(bottom: 6),
+                                    ),
                                   ],
                                 )
                               : Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    _bar(2.5, 12, AppTheme.subtleText,
-                                        const EdgeInsets.only(left: 6)),
-                                    _bar(2.5, 14, AppTheme.secondaryText,
-                                        const EdgeInsets.only(right: 6)),
+                                    _bar(
+                                      2.5,
+                                      12,
+                                      AppTheme.subtleText,
+                                      const EdgeInsets.only(left: 6),
+                                    ),
+                                    _bar(
+                                      2.5,
+                                      14,
+                                      AppTheme.secondaryText,
+                                      const EdgeInsets.only(right: 6),
+                                    ),
                                   ],
                                 ),
                         ),

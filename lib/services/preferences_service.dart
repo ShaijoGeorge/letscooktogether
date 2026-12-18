@@ -173,16 +173,19 @@ class PreferencesService {
     );
 
     final focusSeconds =
-        prefs.getInt(_focusSecondsKey) ?? TimerState.defaultFocusDuration.inSeconds;
+        prefs.getInt(_focusSecondsKey) ??
+        TimerState.defaultFocusDuration.inSeconds;
     final breakSeconds =
-        prefs.getInt(_breakSecondsKey) ?? TimerState.defaultBreakDuration.inSeconds;
+        prefs.getInt(_breakSecondsKey) ??
+        TimerState.defaultBreakDuration.inSeconds;
     final remainingMs = prefs.getInt(_remainingMsKey);
     final endTimeMs = prefs.getInt(_endTimeMsKey);
 
     final focusDuration = Duration(seconds: focusSeconds);
     final breakDuration = Duration(seconds: breakSeconds);
-    final configured =
-        sessionType == TimerSessionType.focus ? focusDuration : breakDuration;
+    final configured = sessionType == TimerSessionType.focus
+        ? focusDuration
+        : breakDuration;
 
     return TimerState(
       sessionType: sessionType,

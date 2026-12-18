@@ -100,107 +100,116 @@ void main() {
     expect((await service.loadPreferences()).seenTutorial, isTrue);
   });
 
-  test('Missing or invalid stored values fall back safely to valid defaults/bounds', () async {
-    SharedPreferences.setMockInitialValues({
-      'pref_clock_format': 'invalid_format',
-      'pref_clock_font': 'unknown_clock_font',
-      'pref_app_font': 'unknown_app_font',
-      'pref_clock_layout': 'unknown_layout',
-      'pref_clock_scale': 3.5,
-      'pref_focus_minutes': 999,
-      'pref_break_minutes': -5,
-      // Omit boolean keys to verify missing-key defaults.
-    });
+  test(
+    'Missing or invalid stored values fall back safely to valid defaults/bounds',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'pref_clock_format': 'invalid_format',
+        'pref_clock_font': 'unknown_clock_font',
+        'pref_app_font': 'unknown_app_font',
+        'pref_clock_layout': 'unknown_layout',
+        'pref_clock_scale': 3.5,
+        'pref_focus_minutes': 999,
+        'pref_break_minutes': -5,
+        // Omit boolean keys to verify missing-key defaults.
+      });
 
-    final service = PreferencesService();
-    final prefs = await service.loadPreferences();
+      final service = PreferencesService();
+      final prefs = await service.loadPreferences();
 
-    expect(prefs.clockFormat, ClockFormat.h12);
-    expect(prefs.clockFont, ClockFont.inter);
-    expect(prefs.appFont, AppFont.inter);
-    expect(prefs.clockLayout, ClockLayout.classic);
-    expect(prefs.clockScale, AppPreferences.maxClockScale);
-    expect(prefs.focusDurationMinutes, AppPreferences.maxFocusMinutes);
-    expect(prefs.breakDurationMinutes, AppPreferences.minBreakMinutes);
-    expect(prefs.showSeconds, isTrue);
-    expect(prefs.showDate, isTrue);
-    expect(prefs.keepScreenAwake, isTrue);
-    expect(prefs.soundEnabled, isTrue);
-    expect(prefs.vibrationEnabled, isTrue);
-    expect(prefs.seenTutorial, isFalse);
-  });
+      expect(prefs.clockFormat, ClockFormat.h12);
+      expect(prefs.clockFont, ClockFont.inter);
+      expect(prefs.appFont, AppFont.inter);
+      expect(prefs.clockLayout, ClockLayout.classic);
+      expect(prefs.clockScale, AppPreferences.maxClockScale);
+      expect(prefs.focusDurationMinutes, AppPreferences.maxFocusMinutes);
+      expect(prefs.breakDurationMinutes, AppPreferences.minBreakMinutes);
+      expect(prefs.showSeconds, isTrue);
+      expect(prefs.showDate, isTrue);
+      expect(prefs.keepScreenAwake, isTrue);
+      expect(prefs.soundEnabled, isTrue);
+      expect(prefs.vibrationEnabled, isTrue);
+      expect(prefs.seenTutorial, isFalse);
+    },
+  );
 
-  test('Invalid or partial timer state falls back safely when loading', () async {
-    SharedPreferences.setMockInitialValues({
-      'timer_session_type': 'unknown',
-      'timer_status': 'corrupted_status',
-      'timer_remaining_ms': -2500,
-    });
+  test(
+    'Invalid or partial timer state falls back safely when loading',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'timer_session_type': 'unknown',
+        'timer_status': 'corrupted_status',
+        'timer_remaining_ms': -2500,
+      });
 
-    final service = PreferencesService();
-    final loaded = await service.loadTimerState();
+      final service = PreferencesService();
+      final loaded = await service.loadTimerState();
 
-    expect(loaded, isNotNull);
-    expect(loaded!.sessionType, TimerSessionType.focus);
-    expect(loaded.status, TimerStatus.idle);
-    expect(loaded.remaining, Duration.zero);
-    expect(loaded.focusDuration, TimerState.defaultFocusDuration);
-    expect(loaded.breakDuration, TimerState.defaultBreakDuration);
-  });
+      expect(loaded, isNotNull);
+      expect(loaded!.sessionType, TimerSessionType.focus);
+      expect(loaded.status, TimerStatus.idle);
+      expect(loaded.remaining, Duration.zero);
+      expect(loaded.focusDuration, TimerState.defaultFocusDuration);
+      expect(loaded.breakDuration, TimerState.defaultBreakDuration);
+    },
+  );
 
-  test('Restoring previous settings across new service instances works', () async {
-    final writer = PreferencesService();
-    await writer.savePreferences(
-      const AppPreferences(
-        clockFormat: ClockFormat.h12AmPm,
-        isLandscape: true,
-        showSeconds: false,
-        showDate: false,
-        keepScreenAwake: false,
-        focusDurationMinutes: 50,
-        breakDurationMinutes: 15,
-        soundEnabled: false,
-        vibrationEnabled: true,
-        seenTutorial: true,
-      ),
-    );
+  test(
+    'Restoring previous settings across new service instances works',
+    () async {
+      final writer = PreferencesService();
+      await writer.savePreferences(
+        const AppPreferences(
+          clockFormat: ClockFormat.h12AmPm,
+          isLandscape: true,
+          showSeconds: false,
+          showDate: false,
+          keepScreenAwake: false,
+          focusDurationMinutes: 50,
+          breakDurationMinutes: 15,
+          soundEnabled: false,
+          vibrationEnabled: true,
+          seenTutorial: true,
+        ),
+      );
 
-    final endTime = DateTime(2026, 12, 17, 12, 30, 0);
-    await writer.saveTimerState(
-      TimerState(
-        sessionType: TimerSessionType.breakSession,
-        status: TimerStatus.running,
-        focusDuration: const Duration(minutes: 50),
-        breakDuration: const Duration(minutes: 15),
-        remaining: const Duration(minutes: 12),
-        endTime: endTime,
-      ),
-    );
+      final endTime = DateTime(2026, 12, 17, 12, 30, 0);
+      await writer.saveTimerState(
+        TimerState(
+          sessionType: TimerSessionType.breakSession,
+          status: TimerStatus.running,
+          focusDuration: const Duration(minutes: 50),
+          breakDuration: const Duration(minutes: 15),
+          remaining: const Duration(minutes: 12),
+          endTime: endTime,
+        ),
+      );
 
-    // Simulate app restart with a fresh PreferencesService instance.
-    final reader = PreferencesService();
-    final restoredPrefs = await reader.loadPreferences();
-    final restoredTimer = await reader.loadTimerState();
+      // Simulate app restart with a fresh PreferencesService instance.
+      final reader = PreferencesService();
+      final restoredPrefs = await reader.loadPreferences();
+      final restoredTimer = await reader.loadTimerState();
 
-    expect(restoredPrefs.clockFormat, ClockFormat.h12AmPm);
-    expect(restoredPrefs.isLandscape, isTrue);
-    expect(restoredPrefs.showSeconds, isFalse);
-    expect(restoredPrefs.focusDurationMinutes, 50);
-    expect(restoredPrefs.breakDurationMinutes, 15);
-    expect(restoredPrefs.soundEnabled, isFalse);
-    expect(restoredPrefs.seenTutorial, isTrue);
+      expect(restoredPrefs.clockFormat, ClockFormat.h12AmPm);
+      expect(restoredPrefs.isLandscape, isTrue);
+      expect(restoredPrefs.showSeconds, isFalse);
+      expect(restoredPrefs.focusDurationMinutes, 50);
+      expect(restoredPrefs.breakDurationMinutes, 15);
+      expect(restoredPrefs.soundEnabled, isFalse);
+      expect(restoredPrefs.seenTutorial, isTrue);
 
-    expect(restoredTimer, isNotNull);
-    expect(restoredTimer!.sessionType, TimerSessionType.breakSession);
-    expect(restoredTimer.status, TimerStatus.running);
-    expect(restoredTimer.remaining, const Duration(minutes: 12));
-    expect(restoredTimer.endTime, endTime);
+      expect(restoredTimer, isNotNull);
+      expect(restoredTimer!.sessionType, TimerSessionType.breakSession);
+      expect(restoredTimer.status, TimerStatus.running);
+      expect(restoredTimer.remaining, const Duration(minutes: 12));
+      expect(restoredTimer.endTime, endTime);
 
-    await reader.clearActiveTimerState();
-    final clearedTimer = await reader.loadTimerState();
-    expect(clearedTimer!.status, TimerStatus.idle);
-    expect(clearedTimer.endTime, isNull);
-  });
+      await reader.clearActiveTimerState();
+      final clearedTimer = await reader.loadTimerState();
+      expect(clearedTimer!.status, TimerStatus.idle);
+      expect(clearedTimer.endTime, isNull);
+    },
+  );
 
   test('Duration clamping enforces min, max, and 5-minute focus steps', () {
     expect(AppPreferences.clampFocusMinutes(1), 5);

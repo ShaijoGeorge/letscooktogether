@@ -129,7 +129,10 @@ class _OnboardingTourState extends State<OnboardingTour> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
@@ -207,10 +210,7 @@ class _OnboardingTourState extends State<OnboardingTour> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  step.description,
-                  style: AppTheme.guideBodyStyle,
-                ),
+                Text(step.description, style: AppTheme.guideBodyStyle),
               ],
             ),
           ),
@@ -288,12 +288,7 @@ class _OnboardingTourState extends State<OnboardingTour> {
             if (spotlightRect == null)
               Center(child: card)
             else
-              Positioned(
-                top: top,
-                bottom: bottom,
-                left: left,
-                child: card,
-              ),
+              Positioned(top: top, bottom: bottom, left: left, child: card),
           ],
         ),
       ),

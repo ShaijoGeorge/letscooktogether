@@ -466,10 +466,7 @@ class _ClockScreenState extends State<ClockScreen>
             child: Stack(
               children: [
                 if (_currentMode == AppMode.clock)
-                  ClockLayoutView(
-                    layout: _prefs.clockLayout,
-                    data: clockData,
-                  )
+                  ClockLayoutView(layout: _prefs.clockLayout, data: clockData)
                 else
                   FocusScreen(
                     timerState: timerState,
