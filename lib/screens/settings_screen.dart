@@ -63,6 +63,160 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _update(_prefs.copyWith(clockFormat: next));
   }
 
+  Widget _buildFontPreviewCard() {
+    final clockStyle = AppTheme.displayTextStyle(
+      clockFont: _prefs.clockFont,
+    ).copyWith(fontSize: 38, letterSpacing: _prefs.clockFont == ClockFont.digital7 ? 1.5 : 2.0);
+    final periodStyle = AppTheme.periodTextStyle(
+      clockFont: _prefs.clockFont,
+    ).copyWith(fontSize: 14, letterSpacing: 1.2);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'LIVE PREVIEW',
+            style: TextStyle(
+              color: AppTheme.mutedText,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              fontFamily: _prefs.appFont.fontFamily,
+              fontVariations: AppTheme.weightVariations(
+                _prefs.appFont.isVariable,
+                600,
+              ),
+              letterSpacing: 1.8,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('12:45:09', style: clockStyle),
+              const SizedBox(width: 6),
+              Text('PM', style: periodStyle),
+              const Spacer(),
+              Text(
+                'FRI, DEC 18',
+                style: TextStyle(
+                  color: AppTheme.subtleText,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: _prefs.appFont.fontFamily,
+                  fontVariations: AppTheme.weightVariations(
+                    _prefs.appFont.isVariable,
+                    500,
+                  ),
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFontSelectorCard<T>({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required List<T> options,
+    required T selected,
+    required String Function(T) labelOf,
+    required String Function(T) familyOf,
+    required bool Function(T) isVariableOf,
+    required ValueChanged<T> onSelected,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppTheme.secondaryText, size: 22),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppTheme.primaryText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppTheme.subtleText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: options.map((option) {
+              final isSelected = option == selected;
+              return ChoiceChip(
+                label: Text(
+                  labelOf(option),
+                  style: TextStyle(
+                    fontFamily: familyOf(option),
+                    fontVariations: AppTheme.weightVariations(
+                      isVariableOf(option),
+                      isSelected ? 600 : 400,
+                    ),
+                    fontSize: 12,
+                    color: isSelected
+                        ? AppTheme.background
+                        : AppTheme.secondaryText,
+                  ),
+                ),
+                selected: isSelected,
+                onSelected: (_) => onSelected(option),
+                selectedColor: AppTheme.primaryText,
+                backgroundColor: AppTheme.background,
+                side: BorderSide(
+                  color: isSelected
+                      ? AppTheme.primaryText
+                      : AppTheme.surfaceBorder,
+                ),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStepper({
     required String label,
     required bool canDecrement,
@@ -115,6 +269,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          _buildFontPreviewCard(),
+          _buildFontSelectorCard<ClockFont>(
+            icon: Icons.text_fields,
+            title: 'Clock Font',
+            subtitle: 'Typography for clock & Pomodoro digits',
+            options: ClockFont.values,
+            selected: _prefs.clockFont,
+            labelOf: (f) => f.displayName,
+            familyOf: (f) => f.fontFamily,
+            isVariableOf: (f) => f.isVariable,
+            onSelected: (font) => _update(_prefs.copyWith(clockFont: font)),
+          ),
+          _buildFontSelectorCard<AppFont>(
+            icon: Icons.font_download_outlined,
+            title: 'App Font',
+            subtitle: 'Typography for settings, dialogs & onboarding',
+            options: AppFont.values,
+            selected: _prefs.appFont,
+            labelOf: (f) => f.displayName,
+            familyOf: (f) => f.fontFamily,
+            isVariableOf: (f) => f.isVariable,
+            onSelected: (font) {
+              AppTheme.appFontNotifier.value = font;
+              _update(_prefs.copyWith(appFont: font));
+            },
+          ),
           SettingsTile(
             icon: Icons.access_time,
             title: 'Clock Format',
