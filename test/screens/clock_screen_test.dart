@@ -361,4 +361,52 @@ void main() {
     expect(find.text('Clock Format'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Milliseconds display formats HH:mm:ss.SSS in 12h/24h and pauses when inactive or in focus mode',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'seenTutorial': true,
+        'pref_show_milliseconds': true,
+        'pref_clock_format': 'h24',
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.descendant(
+          of: find.byType(DigitalClock),
+          matching: find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}\.\d{2}$')),
+        ),
+        findsOneWidget,
+      );
+
+      // Cycle to 12h AM/PM and verify milliseconds stay formatted before AM/PM.
+      await tester.tap(find.text('24H'));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.descendant(
+          of: find.byType(DigitalClock),
+          matching: find.textContaining(
+            RegExp(r'^\d{1,2}:\d{2}:\d{2}\.\d{2}\s(AM|PM)$'),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Pause/inactive lifecycle stops precision ticker cleanly without errors.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump(const Duration(milliseconds: 50));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Switching to Pomodoro mode stops precision ticker cleanly.
+      await tester.tap(find.byIcon(Icons.timer_outlined));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('25:00'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

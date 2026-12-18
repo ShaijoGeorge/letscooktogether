@@ -15,6 +15,7 @@ class AppPreferences {
   final ClockFormat clockFormat;
   final bool isLandscape;
   final bool showSeconds;
+  final bool showMilliseconds;
   final bool showDate;
   final bool keepScreenAwake;
   final int focusDurationMinutes;
@@ -27,6 +28,7 @@ class AppPreferences {
     this.clockFormat = ClockFormat.h12,
     this.isLandscape = true,
     this.showSeconds = true,
+    this.showMilliseconds = false,
     this.showDate = true,
     this.keepScreenAwake = true,
     this.focusDurationMinutes = defaultFocusMinutes,
@@ -53,6 +55,7 @@ class AppPreferences {
     ClockFormat? clockFormat,
     bool? isLandscape,
     bool? showSeconds,
+    bool? showMilliseconds,
     bool? showDate,
     bool? keepScreenAwake,
     int? focusDurationMinutes,
@@ -65,6 +68,7 @@ class AppPreferences {
       clockFormat: clockFormat ?? this.clockFormat,
       isLandscape: isLandscape ?? this.isLandscape,
       showSeconds: showSeconds ?? this.showSeconds,
+      showMilliseconds: showMilliseconds ?? this.showMilliseconds,
       showDate: showDate ?? this.showDate,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       focusDurationMinutes: focusDurationMinutes != null

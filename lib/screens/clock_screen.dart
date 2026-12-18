@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,14 +30,18 @@ class ClockScreen extends StatefulWidget {
   State<ClockScreen> createState() => _ClockScreenState();
 }
 
-class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
+class _ClockScreenState extends State<ClockScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   // Services
   final PreferencesService _preferencesService = PreferencesService();
   final TimerService _timerService = TimerService();
 
   // Preferences & Clock State
   AppPreferences _prefs = const AppPreferences();
-  late Timer _timeTimer;
+  Timer? _timeTimer;
+  late final Ticker _precisionTicker;
+  bool _isAppActive = true;
+  bool _isSettingsOpen = false;
   DateTime _currentTime = DateTime.now();
   AppMode _currentMode = AppMode.clock;
 
@@ -62,12 +67,17 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
     _applyWakelock();
 
-    _timeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _precisionTicker = createTicker((_) {
       if (!mounted) return;
-      setState(() {
-        _currentTime = DateTime.now();
-      });
+      final now = DateTime.now();
+      if ((now.millisecond ~/ 10) != (_currentTime.millisecond ~/ 10) ||
+          now.second != _currentTime.second) {
+        setState(() {
+          _currentTime = now;
+        });
+      }
     });
+    _syncClockTicker();
 
     _startHideTimer();
     unawaited(_initializeState());
@@ -83,6 +93,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
     _applyWakelock();
     _applyOrientation();
+    _syncClockTicker();
     await _timerService.restore();
     if (!mounted) return;
 
@@ -194,6 +205,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
       _prefs = updated;
     });
     _applyWakelock();
+    _syncClockTicker();
     _timerService.enableSound = updated.soundEnabled;
     _timerService.enableVibration = updated.vibrationEnabled;
     _timerService.configureDurations(
@@ -205,6 +217,8 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
 
   Future<void> _openSettings() async {
     _hideControlsTimer?.cancel();
+    _isSettingsOpen = true;
+    _syncClockTicker();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
@@ -213,8 +227,43 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+    _isSettingsOpen = false;
     if (!mounted) return;
+    _syncClockTicker();
     _startHideTimer();
+  }
+
+  void _syncClockTicker() {
+    final usePrecision =
+        _currentMode == AppMode.clock &&
+        _prefs.showMilliseconds &&
+        _isAppActive &&
+        !_isSettingsOpen;
+
+    if (usePrecision) {
+      _timeTimer?.cancel();
+      _timeTimer = null;
+      if (!_precisionTicker.isActive) {
+        _precisionTicker.start();
+      }
+      return;
+    }
+
+    if (_precisionTicker.isActive) {
+      _precisionTicker.stop();
+    }
+
+    if (_isAppActive && _currentMode == AppMode.clock) {
+      _timeTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {
+          _currentTime = DateTime.now();
+        });
+      });
+    } else {
+      _timeTimer?.cancel();
+      _timeTimer = null;
+    }
   }
 
   @override
@@ -224,7 +273,8 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
     _timerService.dispose();
     WakelockPlus.disable();
     SystemChrome.setPreferredOrientations([]);
-    _timeTimer.cancel();
+    _timeTimer?.cancel();
+    _precisionTicker.dispose();
     _hideControlsTimer?.cancel();
     super.dispose();
   }
@@ -232,12 +282,21 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _isAppActive = true;
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       _applyWakelock();
       _applyOrientation();
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      WakelockPlus.disable();
+      _syncClockTicker();
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      _isAppActive = false;
+      _syncClockTicker();
+      if (state == AppLifecycleState.paused ||
+          state == AppLifecycleState.detached) {
+        WakelockPlus.disable();
+      }
     }
   }
 
@@ -279,6 +338,7 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
           : AppMode.clock;
       _areControlsVisible = true;
     });
+    _syncClockTicker();
     _startHideTimer();
   }
 
@@ -306,20 +366,30 @@ class _ClockScreenState extends State<ClockScreen> with WidgetsBindingObserver {
   }
 
   String _getFormattedTime() {
-    final showSeconds = _prefs.showSeconds;
-    final String pattern;
+    final showMilliseconds = _prefs.showMilliseconds;
+    final showSeconds = _prefs.showSeconds || showMilliseconds;
+    final msSuffix = showMilliseconds
+        ? '.${(_currentTime.millisecond ~/ 10).toString().padLeft(2, '0')}'
+        : '';
+
     switch (_prefs.clockFormat) {
       case ClockFormat.h24:
-        pattern = showSeconds ? 'HH:mm:ss' : 'HH:mm';
-        break;
+        final base = DateFormat(
+          showSeconds ? 'HH:mm:ss' : 'HH:mm',
+        ).format(_currentTime);
+        return '$base$msSuffix';
       case ClockFormat.h12AmPm:
-        pattern = showSeconds ? 'h:mm:ss a' : 'h:mm a';
-        break;
+        final base = DateFormat(
+          showSeconds ? 'h:mm:ss' : 'h:mm',
+        ).format(_currentTime);
+        final period = DateFormat('a').format(_currentTime);
+        return '$base$msSuffix $period';
       case ClockFormat.h12:
-        pattern = showSeconds ? 'h:mm:ss' : 'h:mm';
-        break;
+        final base = DateFormat(
+          showSeconds ? 'h:mm:ss' : 'h:mm',
+        ).format(_currentTime);
+        return '$base$msSuffix';
     }
-    return DateFormat(pattern).format(_currentTime);
   }
 
   @override

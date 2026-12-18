@@ -9,6 +9,7 @@ class PreferencesService {
   static const String _clockFormatKey = 'pref_clock_format';
   static const String _isLandscapeKey = 'pref_is_landscape';
   static const String _showSecondsKey = 'pref_show_seconds';
+  static const String _showMillisecondsKey = 'pref_show_milliseconds';
   static const String _showDateKey = 'pref_show_date';
   static const String _keepScreenAwakeKey = 'pref_keep_screen_awake';
   static const String _focusMinutesKey = 'pref_focus_minutes';
@@ -50,6 +51,7 @@ class PreferencesService {
       clockFormat: clockFormat,
       isLandscape: prefs.getBool(_isLandscapeKey) ?? true,
       showSeconds: prefs.getBool(_showSecondsKey) ?? true,
+      showMilliseconds: prefs.getBool(_showMillisecondsKey) ?? false,
       showDate: prefs.getBool(_showDateKey) ?? true,
       keepScreenAwake: prefs.getBool(_keepScreenAwakeKey) ?? true,
       focusDurationMinutes: AppPreferences.clampFocusMinutes(rawFocus),
@@ -66,6 +68,7 @@ class PreferencesService {
       await prefs.setString(_clockFormatKey, preferences.clockFormat.name);
       await prefs.setBool(_isLandscapeKey, preferences.isLandscape);
       await prefs.setBool(_showSecondsKey, preferences.showSeconds);
+      await prefs.setBool(_showMillisecondsKey, preferences.showMilliseconds);
       await prefs.setBool(_showDateKey, preferences.showDate);
       await prefs.setBool(_keepScreenAwakeKey, preferences.keepScreenAwake);
       await prefs.setInt(

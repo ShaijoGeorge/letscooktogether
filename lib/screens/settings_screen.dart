@@ -131,7 +131,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'Display seconds on the clock',
             trailing: Switch(
               value: _prefs.showSeconds,
-              onChanged: (value) => _update(_prefs.copyWith(showSeconds: value)),
+              onChanged: (value) => _update(
+                _prefs.copyWith(
+                  showSeconds: value,
+                  showMilliseconds: value ? _prefs.showMilliseconds : false,
+                ),
+              ),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.speed,
+            title: 'Show Milliseconds',
+            subtitle: 'Display milliseconds alongside seconds',
+            trailing: Switch(
+              value: _prefs.showMilliseconds,
+              onChanged: (value) => _update(
+                _prefs.copyWith(
+                  showMilliseconds: value,
+                  showSeconds: value ? true : _prefs.showSeconds,
+                ),
+              ),
             ),
           ),
           SettingsTile(
