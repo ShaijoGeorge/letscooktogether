@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for optional authentication, entitlement verification, and opt-out anonymous measurement -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Niyata"
         android:name="${applicationName}"
