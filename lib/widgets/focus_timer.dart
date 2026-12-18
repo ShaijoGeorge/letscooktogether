@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 import 'digital_clock.dart';
 
 /// Renders the focus/break countdown, subtle session label, and minimal controls.
 class FocusTimer extends StatelessWidget {
   final TimerState timerState;
+  final ClockFont clockFont;
   final bool controlsVisible;
   final VoidCallback? onToggleStartPause;
   final VoidCallback? onReset;
@@ -17,6 +19,7 @@ class FocusTimer extends StatelessWidget {
   const FocusTimer({
     super.key,
     required this.timerState,
+    this.clockFont = ClockFont.inter,
     this.controlsVisible = true,
     this.onToggleStartPause,
     this.onReset,
@@ -49,6 +52,7 @@ class FocusTimer extends StatelessWidget {
         children: [
           DigitalClock(
             displayText: timerState.displayText,
+            clockFont: clockFont,
             textColor: textColor,
             helperText: helperText,
             showWordmark: !controlsVisible && !timerState.isFinished,
@@ -81,7 +85,7 @@ class FocusTimer extends StatelessWidget {
                   ),
                   child: Text(
                     timerState.sessionLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       fontFamily: AppTheme.fontFamily,
@@ -121,7 +125,7 @@ class FocusTimer extends StatelessWidget {
                       timerState.isBreak
                           ? 'START ${timerState.focusDuration.inMinutes}M FOCUS'
                           : 'START ${timerState.breakDuration.inMinutes}M BREAK',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         fontFamily: AppTheme.fontFamily,

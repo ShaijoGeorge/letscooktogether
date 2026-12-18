@@ -151,7 +151,7 @@ class _ScreenRotationOverlayState extends State<ScreenRotationOverlay>
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Rotate your phone',
                     style: TextStyle(
                       color: AppTheme.secondaryText,

@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_theme.dart';
+import '../models/app_preferences.dart';
 
-/// Displays centered, scaled tabular digits with an optional helper caption.
+/// Displays centered, scaled tabular digits with an optional period & helper caption.
 class DigitalClock extends StatelessWidget {
   final String displayText;
+  final String? periodText;
+  final ClockFont clockFont;
   final Color textColor;
   final String? helperText;
   final String? semanticLabel;
@@ -13,6 +16,8 @@ class DigitalClock extends StatelessWidget {
   const DigitalClock({
     super.key,
     required this.displayText,
+    this.periodText,
+    this.clockFont = ClockFont.inter,
     this.textColor = AppTheme.primaryText,
     this.helperText,
     this.semanticLabel,
@@ -21,21 +26,48 @@ class DigitalClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fullLabel = periodText != null && periodText!.isNotEmpty
+        ? '$displayText $periodText'
+        : displayText;
+
     return Stack(
       children: [
         Center(
           child: Semantics(
             readOnly: true,
-            label: semanticLabel ?? displayText,
+            label: semanticLabel ?? fullLabel,
             child: FittedBox(
               fit: BoxFit.contain,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Text(
-                  displayText,
-                  maxLines: 1,
-                  style: AppTheme.displayTextStyle(color: textColor),
-                ),
+                child: periodText != null && periodText!.isNotEmpty
+                    ? Text.rich(
+                        TextSpan(
+                          text: displayText,
+                          style: AppTheme.displayTextStyle(
+                            color: textColor,
+                            clockFont: clockFont,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: ' $periodText',
+                              style: AppTheme.periodTextStyle(
+                                color: textColor.withValues(alpha: 0.72),
+                                clockFont: clockFont,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                      )
+                    : Text(
+                        displayText,
+                        maxLines: 1,
+                        style: AppTheme.displayTextStyle(
+                          color: textColor,
+                          clockFont: clockFont,
+                        ),
+                      ),
               ),
             ),
           ),
