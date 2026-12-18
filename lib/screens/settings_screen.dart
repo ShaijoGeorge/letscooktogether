@@ -65,18 +65,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildFontPreviewCard() {
     final previewScale = _prefs.clockScale.clamp(0.60, 1.50);
-    final clockStyle = AppTheme.displayTextStyle(
-      clockFont: _prefs.clockFont,
-    ).copyWith(
-      fontSize: 32 * previewScale,
-      letterSpacing: _prefs.clockFont == ClockFont.digital7 ? 1.5 : 2.0,
-    );
+    final clockStyle = AppTheme.displayTextStyle(clockFont: _prefs.clockFont)
+        .copyWith(
+          fontSize: 32 * previewScale,
+          letterSpacing: _prefs.clockFont == ClockFont.digital7 ? 1.5 : 2.0,
+        );
     final periodStyle = AppTheme.periodTextStyle(
       clockFont: _prefs.clockFont,
-    ).copyWith(
-      fontSize: 12 * previewScale,
-      letterSpacing: 1.2,
-    );
+    ).copyWith(fontSize: 12 * previewScale, letterSpacing: 1.2);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -112,15 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text('12:45:09', style: clockStyle),
-                      const SizedBox(width: 6),
-                      Text('PM', style: periodStyle),
-                    ],
-                  ),
+                  child: _buildPreviewContent(clockStyle, periodStyle),
                 ),
               ),
               const SizedBox(width: 12),
@@ -143,6 +131,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildPreviewContent(TextStyle clockStyle, TextStyle periodStyle) {
+    switch (_prefs.clockLayout) {
+      case ClockLayout.classic:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text('12:45:09', style: clockStyle),
+            const SizedBox(width: 6),
+            Text('PM', style: periodStyle),
+          ],
+        );
+      case ClockLayout.editorial:
+        return Row(
+          children: [
+            Text('12:45', style: clockStyle),
+            const SizedBox(width: 10),
+            Container(width: 1.5, height: 24, color: AppTheme.surfaceBorder),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('09', style: periodStyle),
+                Text(
+                  'PM',
+                  style: periodStyle.copyWith(
+                    fontSize: periodStyle.fontSize! * 0.75,
+                    color: AppTheme.subtleText,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      case ClockLayout.compact:
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppTheme.background,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.surfaceBorder),
+          ),
+          child: Row(
+            children: [
+              Text(
+                '12:45:09',
+                style: clockStyle.copyWith(
+                  fontSize: clockStyle.fontSize! * 0.75,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'PM',
+                style: periodStyle.copyWith(
+                  fontSize: periodStyle.fontSize! * 0.8,
+                ),
+              ),
+            ],
+          ),
+        );
+      case ClockLayout.stacked:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '12',
+                  style: clockStyle.copyWith(
+                    fontSize: clockStyle.fontSize! * 0.72,
+                    height: 0.95,
+                  ),
+                ),
+                Text(
+                  '45',
+                  style: clockStyle.copyWith(
+                    fontSize: clockStyle.fontSize! * 0.72,
+                    color: AppTheme.secondaryText,
+                    height: 0.95,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 8),
+            Text('09 PM', style: periodStyle),
+          ],
+        );
+    }
   }
 
   Widget _buildFontSelectorCard<T>({
@@ -236,6 +315,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildClockLayoutCard() {
+    return _buildFontSelectorCard<ClockLayout>(
+      icon: Icons.dashboard_outlined,
+      title: 'Clock Layout',
+      subtitle: 'Visual arrangement of clock digits',
+      options: ClockLayout.values,
+      selected: _prefs.clockLayout,
+      labelOf: (l) => l.displayName,
+      familyOf: (_) => _prefs.appFont.fontFamily,
+      isVariableOf: (_) => _prefs.appFont.isVariable,
+      onSelected: (layout) => _update(_prefs.copyWith(clockLayout: layout)),
+    );
+  }
+
   Widget _buildClockScaleCard() {
     final percent = (_prefs.clockScale * 100).round();
     final isDefault = percent == 100;
@@ -285,7 +378,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (!isDefault)
                 TextButton(
                   onPressed: () => _update(
-                    _prefs.copyWith(clockScale: AppPreferences.defaultClockScale),
+                    _prefs.copyWith(
+                      clockScale: AppPreferences.defaultClockScale,
+                    ),
                   ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.subtleText,
@@ -396,6 +491,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _update(_prefs.copyWith(appFont: font));
             },
           ),
+          _buildClockLayoutCard(),
           _buildClockScaleCard(),
           SettingsTile(
             icon: Icons.access_time,
@@ -466,13 +562,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _prefs.focusDurationMinutes < AppPreferences.maxFocusMinutes,
               onDecrement: () => _update(
                 _prefs.copyWith(
-                  focusDurationMinutes: _prefs.focusDurationMinutes -
+                  focusDurationMinutes:
+                      _prefs.focusDurationMinutes -
                       AppPreferences.focusStepMinutes,
                 ),
               ),
               onIncrement: () => _update(
                 _prefs.copyWith(
-                  focusDurationMinutes: _prefs.focusDurationMinutes +
+                  focusDurationMinutes:
+                      _prefs.focusDurationMinutes +
                       AppPreferences.focusStepMinutes,
                 ),
               ),
@@ -490,13 +588,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _prefs.breakDurationMinutes < AppPreferences.maxBreakMinutes,
               onDecrement: () => _update(
                 _prefs.copyWith(
-                  breakDurationMinutes: _prefs.breakDurationMinutes -
+                  breakDurationMinutes:
+                      _prefs.breakDurationMinutes -
                       AppPreferences.breakStepMinutes,
                 ),
               ),
               onIncrement: () => _update(
                 _prefs.copyWith(
-                  breakDurationMinutes: _prefs.breakDurationMinutes +
+                  breakDurationMinutes:
+                      _prefs.breakDurationMinutes +
                       AppPreferences.breakStepMinutes,
                 ),
               ),
