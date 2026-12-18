@@ -64,4 +64,31 @@ void main() {
     expect(find.text('NIYATA'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('DigitalClock scales cleanly at 60% and 150% without overflow in portrait and landscape', (
+    WidgetTester tester,
+  ) async {
+    for (final size in [const Size(360, 720), const Size(800, 360)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+
+      for (final scale in [0.60, 1.0, 1.50]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DigitalClock(
+                displayText: '12:45:09',
+                periodText: 'PM',
+                clockScale: scale,
+              ),
+            ),
+          ),
+        );
+        expect(find.textContaining('12:45:09'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
 }

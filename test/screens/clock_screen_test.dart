@@ -420,6 +420,7 @@ void main() {
       'seenTutorial': true,
       'pref_clock_font': 'digital7',
       'pref_app_font': 'robotoMono',
+      'pref_clock_scale': 0.75,
     });
 
     await tester.pumpWidget(const MaterialApp(home: ClockScreen()));
@@ -428,6 +429,7 @@ void main() {
 
     final clockWidget = tester.widget<DigitalClock>(find.byType(DigitalClock));
     expect(clockWidget.clockFont, ClockFont.digital7);
+    expect(clockWidget.clockScale, 0.75);
     expect(AppTheme.appFontNotifier.value, AppFont.robotoMono);
     expect(tester.takeException(), isNull);
   });

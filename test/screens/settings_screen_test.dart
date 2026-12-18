@@ -40,6 +40,21 @@ void main() {
     expect(latestPrefs?.appFont, AppFont.spaceGrotesk);
     expect(AppTheme.appFontNotifier.value, AppFont.spaceGrotesk);
 
+    await tester.scrollUntilVisible(find.text('Clock Size'), 200);
+    await tester.pump();
+    expect(find.text('Clock Size'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+
+    await tester.drag(find.byType(Slider), const Offset(80, 0));
+    await tester.pump();
+    expect(latestPrefs?.clockScale, greaterThan(1.0));
+    expect(find.text('Reset'), findsOneWidget);
+
+    await tester.tap(find.text('Reset'));
+    await tester.pump();
+    expect(latestPrefs?.clockScale, 1.0);
+    expect(find.text('100%'), findsOneWidget);
+
     await tester.scrollUntilVisible(find.text('Focus Duration'), 200);
     await tester.pump();
     expect(find.text('Focus Duration'), findsOneWidget);
