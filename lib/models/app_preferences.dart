@@ -1,5 +1,44 @@
 import 'timer_state.dart';
 
+/// Supported typography choices for the main clock and Pomodoro digits.
+enum ClockFont {
+  inter('Inter', 'Inter', isVariable: false),
+  robotoMono('RobotoMono', 'Roboto Mono', isVariable: true),
+  ibmPlexMono('IBMPlexMono', 'IBM Plex Mono', isVariable: false),
+  spaceGrotesk('SpaceGrotesk', 'Space Grotesk', isVariable: true),
+  jetbrainsMono('JetBrainsMono', 'JetBrains Mono', isVariable: true),
+  digital7('Digital7', 'Digital-7', isVariable: false);
+
+  final String fontFamily;
+  final String displayName;
+  final bool isVariable;
+
+  const ClockFont(
+    this.fontFamily,
+    this.displayName, {
+    required this.isVariable,
+  });
+}
+
+/// Supported typography choices for the app UI, dialogs, and onboarding.
+enum AppFont {
+  inter('Inter', 'Inter', isVariable: false),
+  robotoMono('RobotoMono', 'Roboto Mono', isVariable: true),
+  ibmPlexMono('IBMPlexMono', 'IBM Plex Mono', isVariable: false),
+  spaceGrotesk('SpaceGrotesk', 'Space Grotesk', isVariable: true),
+  jetbrainsMono('JetBrainsMono', 'JetBrains Mono', isVariable: true);
+
+  final String fontFamily;
+  final String displayName;
+  final bool isVariable;
+
+  const AppFont(
+    this.fontFamily,
+    this.displayName, {
+    required this.isVariable,
+  });
+}
+
 /// Immutable user preferences for Niyata.
 class AppPreferences {
   static const int minFocusMinutes = 5;
@@ -13,6 +52,8 @@ class AppPreferences {
   static const int defaultBreakMinutes = 5;
 
   final ClockFormat clockFormat;
+  final ClockFont clockFont;
+  final AppFont appFont;
   final bool isLandscape;
   final bool showSeconds;
   final bool showMilliseconds;
@@ -26,6 +67,8 @@ class AppPreferences {
 
   const AppPreferences({
     this.clockFormat = ClockFormat.h12,
+    this.clockFont = ClockFont.inter,
+    this.appFont = AppFont.inter,
     this.isLandscape = true,
     this.showSeconds = true,
     this.showMilliseconds = false,
@@ -53,6 +96,8 @@ class AppPreferences {
 
   AppPreferences copyWith({
     ClockFormat? clockFormat,
+    ClockFont? clockFont,
+    AppFont? appFont,
     bool? isLandscape,
     bool? showSeconds,
     bool? showMilliseconds,
@@ -66,6 +111,8 @@ class AppPreferences {
   }) {
     return AppPreferences(
       clockFormat: clockFormat ?? this.clockFormat,
+      clockFont: clockFont ?? this.clockFont,
+      appFont: appFont ?? this.appFont,
       isLandscape: isLandscape ?? this.isLandscape,
       showSeconds: showSeconds ?? this.showSeconds,
       showMilliseconds: showMilliseconds ?? this.showMilliseconds,
