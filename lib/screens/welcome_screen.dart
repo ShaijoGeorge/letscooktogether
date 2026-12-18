@@ -62,7 +62,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  const Text(
+                  Text(
                     'Welcome to Niyata',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -74,7 +74,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'A quiet space for time and focus.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -97,7 +97,7 @@ class WelcomeScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(26),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Take a Quick Tour',
                         style: TextStyle(
                           fontSize: 15,
@@ -117,7 +117,7 @@ class WelcomeScreen extends StatelessWidget {
                         AppTheme.minTouchTarget,
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Skip',
                       style: TextStyle(
                         fontSize: 14,

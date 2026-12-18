@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 import '../widgets/focus_timer.dart';
 
 /// Focus mode view observing app lifecycle transitions to keep timer synced.
 class FocusScreen extends StatefulWidget {
   final TimerState timerState;
+  final ClockFont clockFont;
   final bool controlsVisible;
   final VoidCallback onLifecycleSync;
   final VoidCallback? onToggleStartPause;
@@ -18,6 +20,7 @@ class FocusScreen extends StatefulWidget {
     super.key,
     required this.timerState,
     required this.onLifecycleSync,
+    this.clockFont = ClockFont.inter,
     this.controlsVisible = true,
     this.onToggleStartPause,
     this.onReset,
@@ -56,6 +59,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return FocusTimer(
       timerState: widget.timerState,
+      clockFont: widget.clockFont,
       controlsVisible: widget.controlsVisible,
       onToggleStartPause: widget.onToggleStartPause,
       onReset: widget.onReset,

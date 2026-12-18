@@ -68,7 +68,7 @@ class TutorialDialog extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('GESTURES', style: AppTheme.sectionHeadingStyle),
+        Text('GESTURES', style: AppTheme.sectionHeadingStyle),
         const SizedBox(height: 20),
         _buildGuideItem(Icons.touch_app, 'Single Tap', 'Hide / Show Controls'),
         _buildGuideItem(
@@ -89,7 +89,7 @@ class TutorialDialog extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('BUTTONS', style: AppTheme.sectionHeadingStyle),
+        Text('BUTTONS', style: AppTheme.sectionHeadingStyle),
         const SizedBox(height: 20),
         _buildGuideItem(Icons.info_outline, 'Top Left', 'Show this guide'),
         _buildGuideItem(
@@ -118,7 +118,7 @@ class TutorialDialog extends StatelessWidget {
                 onReplayTour!();
               },
               icon: const Icon(Icons.explore_outlined, size: 18),
-              label: const Text(
+              label: Text(
                 'TAKE GUIDED TOUR',
                 style: TextStyle(
                   fontSize: 12,

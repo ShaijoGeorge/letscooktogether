@@ -23,13 +23,14 @@ class _SplashScreenState extends State<SplashScreen> {
     unawaited(
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     );
-    final seenFuture = PreferencesService().hasSeenTutorial();
+    final prefsFuture = PreferencesService().loadPreferences();
     _navigationTimer = Timer(const Duration(milliseconds: 1500), () async {
-      final seenTutorial = await seenFuture;
+      final prefs = await prefsFuture;
+      AppTheme.appFontNotifier.value = prefs.appFont;
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => seenTutorial
+          builder: (_) => prefs.seenTutorial
               ? const RotationScreen()
               : const WelcomeScreen(),
         ),
@@ -88,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Niyata',
                   style: TextStyle(
                     color: AppTheme.primaryText,
@@ -99,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'STEADY, DISCIPLINED FOCUS',
                   style: TextStyle(
                     color: Colors.white60,

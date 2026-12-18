@@ -21,10 +21,7 @@ import 'settings_screen.dart';
 class ClockScreen extends StatefulWidget {
   final bool startTourOnLaunch;
 
-  const ClockScreen({
-    super.key,
-    this.startTourOnLaunch = false,
-  });
+  const ClockScreen({super.key, this.startTourOnLaunch = false});
 
   @override
   State<ClockScreen> createState() => _ClockScreenState();
@@ -90,6 +87,7 @@ class _ClockScreenState extends State<ClockScreen>
     setState(() {
       _prefs = loaded;
     });
+    AppTheme.appFontNotifier.value = loaded.appFont;
 
     _applyWakelock();
     _applyOrientation();
@@ -204,6 +202,7 @@ class _ClockScreenState extends State<ClockScreen>
     setState(() {
       _prefs = updated;
     });
+    AppTheme.appFontNotifier.value = updated.appFont;
     _applyWakelock();
     _syncClockTicker();
     _timerService.enableSound = updated.soundEnabled;
@@ -379,17 +378,17 @@ class _ClockScreenState extends State<ClockScreen>
         ).format(_currentTime);
         return '$base$msSuffix';
       case ClockFormat.h12AmPm:
-        final base = DateFormat(
-          showSeconds ? 'h:mm:ss' : 'h:mm',
-        ).format(_currentTime);
-        final period = DateFormat('a').format(_currentTime);
-        return '$base$msSuffix $period';
       case ClockFormat.h12:
         final base = DateFormat(
           showSeconds ? 'h:mm:ss' : 'h:mm',
         ).format(_currentTime);
         return '$base$msSuffix';
     }
+  }
+
+  String? _getPeriodText() {
+    if (_prefs.clockFormat != ClockFormat.h12AmPm) return null;
+    return DateFormat('a').format(_currentTime);
   }
 
   @override
@@ -434,11 +433,14 @@ class _ClockScreenState extends State<ClockScreen>
                 if (_currentMode == AppMode.clock)
                   DigitalClock(
                     displayText: _getFormattedTime(),
+                    periodText: _getPeriodText(),
+                    clockFont: _prefs.clockFont,
                     showWordmark: true,
                   )
                 else
                   FocusScreen(
                     timerState: timerState,
+                    clockFont: _prefs.clockFont,
                     controlsVisible: _areControlsVisible,
                     onLifecycleSync: _timerService.syncWithClock,
                     onToggleStartPause: () {
@@ -462,10 +464,10 @@ class _ClockScreenState extends State<ClockScreen>
                   currentMode: _currentMode,
                   formattedDate:
                       (_currentMode == AppMode.clock && _prefs.showDate)
-                          ? DateFormat('EEEE, MMM d')
-                              .format(_currentTime)
-                              .toUpperCase()
-                          : null,
+                      ? DateFormat(
+                          'EEEE, MMM d',
+                        ).format(_currentTime).toUpperCase()
+                      : null,
                   formatLabel: _formatBadgeLabel(),
                   onShowGuide: _showTutorial,
                   onOpenSettings: _openSettings,

@@ -7,6 +7,8 @@ import '../models/timer_state.dart';
 class PreferencesService {
   static const String _seenTutorialKey = 'seenTutorial';
   static const String _clockFormatKey = 'pref_clock_format';
+  static const String _clockFontKey = 'pref_clock_font';
+  static const String _appFontKey = 'pref_app_font';
   static const String _isLandscapeKey = 'pref_is_landscape';
   static const String _showSecondsKey = 'pref_show_seconds';
   static const String _showMillisecondsKey = 'pref_show_milliseconds';
@@ -42,6 +44,18 @@ class PreferencesService {
       orElse: () => ClockFormat.h12,
     );
 
+    final clockFontName = prefs.getString(_clockFontKey);
+    final clockFont = ClockFont.values.firstWhere(
+      (f) => f.name == clockFontName,
+      orElse: () => ClockFont.inter,
+    );
+
+    final appFontName = prefs.getString(_appFontKey);
+    final appFont = AppFont.values.firstWhere(
+      (f) => f.name == appFontName,
+      orElse: () => AppFont.inter,
+    );
+
     final rawFocus =
         prefs.getInt(_focusMinutesKey) ?? AppPreferences.defaultFocusMinutes;
     final rawBreak =
@@ -49,6 +63,8 @@ class PreferencesService {
 
     return AppPreferences(
       clockFormat: clockFormat,
+      clockFont: clockFont,
+      appFont: appFont,
       isLandscape: prefs.getBool(_isLandscapeKey) ?? true,
       showSeconds: prefs.getBool(_showSecondsKey) ?? true,
       showMilliseconds: prefs.getBool(_showMillisecondsKey) ?? false,
@@ -66,6 +82,8 @@ class PreferencesService {
     return _enqueueWrite(() async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_clockFormatKey, preferences.clockFormat.name);
+      await prefs.setString(_clockFontKey, preferences.clockFont.name);
+      await prefs.setString(_appFontKey, preferences.appFont.name);
       await prefs.setBool(_isLandscapeKey, preferences.isLandscape);
       await prefs.setBool(_showSecondsKey, preferences.showSeconds);
       await prefs.setBool(_showMillisecondsKey, preferences.showMilliseconds);

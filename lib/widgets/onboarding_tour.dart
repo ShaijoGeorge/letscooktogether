@@ -136,7 +136,7 @@ class _OnboardingTourState extends State<OnboardingTour> {
                 ),
                 child: Text(
                   '${_currentIndex + 1} / ${widget.steps.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppTheme.secondaryText,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -156,7 +156,7 @@ class _OnboardingTourState extends State<OnboardingTour> {
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
-                child: const Text(
+                child: Text(
                   'Skip',
                   style: TextStyle(
                     fontSize: 13,
@@ -195,7 +195,7 @@ class _OnboardingTourState extends State<OnboardingTour> {
                     Expanded(
                       child: Text(
                         step.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppTheme.primaryText,
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -260,7 +260,7 @@ class _OnboardingTourState extends State<OnboardingTour> {
                 ),
                 child: Text(
                   isLast ? 'Done' : 'Next',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontFamily: AppTheme.fontFamily,
                   ),

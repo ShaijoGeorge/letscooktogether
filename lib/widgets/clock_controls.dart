@@ -75,7 +75,7 @@ class ClockControls extends StatelessWidget {
                             ),
                             child: Text(
                               formatLabel!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: AppTheme.fontFamily,
