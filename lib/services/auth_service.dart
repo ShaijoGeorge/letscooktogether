@@ -36,6 +36,10 @@ enum AuthFailureReason {
   notConfigured,
   cancelled,
   missingToken,
+  invalidEmail,
+  invalidCode,
+  expiredCode,
+  rateLimited,
   network,
   provider,
   unknown,
@@ -58,6 +62,8 @@ class AuthResult {
 
   const AuthResult.success(NiyataUser user)
     : this._(isSuccess: true, user: user);
+
+  const AuthResult.otpSent() : this._(isSuccess: true);
 
   const AuthResult.failure(AuthFailureReason reason, String message)
     : this._(isSuccess: false, failureReason: reason, message: message);
@@ -124,6 +130,11 @@ abstract class SupabaseAuthAdapter {
     required String idToken,
     String? accessToken,
   });
+  Future<void> sendEmailOtp({required String email});
+  Future<NiyataUser?> verifyEmailOtp({
+    required String email,
+    required String token,
+  });
   Future<void> signOut();
 }
 
@@ -160,6 +171,33 @@ class DefaultSupabaseAuthAdapter implements SupabaseAuthAdapter {
       provider: OAuthProvider.google,
       idToken: idToken,
       accessToken: accessToken,
+    );
+    final user = response.user;
+    return user != null ? NiyataUser.fromSupabaseUser(user) : null;
+  }
+
+  @override
+  Future<void> sendEmailOtp({required String email}) async {
+    final client = _client();
+    if (client == null) {
+      throw StateError('Supabase is not initialized.');
+    }
+    await client.auth.signInWithOtp(email: email, shouldCreateUser: true);
+  }
+
+  @override
+  Future<NiyataUser?> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    final client = _client();
+    if (client == null) {
+      throw StateError('Supabase is not initialized.');
+    }
+    final response = await client.auth.verifyOTP(
+      email: email,
+      token: token,
+      type: OtpType.email,
     );
     final user = response.user;
     return user != null ? NiyataUser.fromSupabaseUser(user) : null;
@@ -309,6 +347,162 @@ class AuthService extends ChangeNotifier {
         'Something went wrong during sign-in.',
       );
     }
+  }
+
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  static final RegExp _otpPattern = RegExp(r'^\d{6,8}$');
+
+  /// Sends a one-time verification code to [email] for passwordless sign-in.
+  Future<AuthResult> sendEmailOtp(String email) async {
+    final normalized = email.trim().toLowerCase();
+    if (!_emailPattern.hasMatch(normalized)) {
+      return const AuthResult.failure(
+        AuthFailureReason.invalidEmail,
+        'Enter a valid email address.',
+      );
+    }
+    if (!SupabaseService.isInitialized &&
+        _supabaseAuth is DefaultSupabaseAuthAdapter) {
+      return const AuthResult.failure(
+        AuthFailureReason.notConfigured,
+        'Authentication service is currently unavailable.',
+      );
+    }
+
+    _status = AuthStatus.loading;
+    _notify();
+
+    try {
+      await _supabaseAuth.sendEmailOtp(email: normalized);
+      _restoreStatusAfterFailure();
+      return const AuthResult.otpSent();
+    } on SocketException {
+      _restoreStatusAfterFailure();
+      return const AuthResult.failure(
+        AuthFailureReason.network,
+        'No internet connection. Please try again when online.',
+      );
+    } on TimeoutException {
+      _restoreStatusAfterFailure();
+      return const AuthResult.failure(
+        AuthFailureReason.network,
+        'Connection timed out. Please try again.',
+      );
+    } on AuthException catch (e) {
+      _restoreStatusAfterFailure();
+      return _mapOtpAuthException(e);
+    } catch (e) {
+      _restoreStatusAfterFailure();
+      debugPrint('Unexpected sendEmailOtp error: $e');
+      return const AuthResult.failure(
+        AuthFailureReason.unknown,
+        'Could not send verification code. Please try again.',
+      );
+    }
+  }
+
+  /// Verifies a one-time email code and resolves the Supabase account identity.
+  ///
+  /// Identity linking across Google and Email OTP for the same verified email
+  /// is handled server-side by Supabase Auth without client-side account merging.
+  Future<AuthResult> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedToken = token.trim();
+
+    if (!_emailPattern.hasMatch(normalizedEmail)) {
+      return const AuthResult.failure(
+        AuthFailureReason.invalidEmail,
+        'Enter a valid email address.',
+      );
+    }
+    if (!_otpPattern.hasMatch(normalizedToken)) {
+      return const AuthResult.failure(
+        AuthFailureReason.invalidCode,
+        'Enter the 6-digit verification code from your email.',
+      );
+    }
+    if (!SupabaseService.isInitialized &&
+        _supabaseAuth is DefaultSupabaseAuthAdapter) {
+      return const AuthResult.failure(
+        AuthFailureReason.notConfigured,
+        'Authentication service is currently unavailable.',
+      );
+    }
+
+    _status = AuthStatus.loading;
+    _notify();
+
+    try {
+      final user = await _supabaseAuth.verifyEmailOtp(
+        email: normalizedEmail,
+        token: normalizedToken,
+      );
+      if (user == null) {
+        _restoreStatusAfterFailure();
+        return const AuthResult.failure(
+          AuthFailureReason.provider,
+          'Authentication did not return a valid session.',
+        );
+      }
+
+      _currentUser = user;
+      _status = AuthStatus.authenticated;
+      _notify();
+      return AuthResult.success(user);
+    } on SocketException {
+      _restoreStatusAfterFailure();
+      return const AuthResult.failure(
+        AuthFailureReason.network,
+        'No internet connection. Please try again when online.',
+      );
+    } on TimeoutException {
+      _restoreStatusAfterFailure();
+      return const AuthResult.failure(
+        AuthFailureReason.network,
+        'Connection timed out. Please try again.',
+      );
+    } on AuthException catch (e) {
+      _restoreStatusAfterFailure();
+      return _mapOtpAuthException(e);
+    } catch (e) {
+      _restoreStatusAfterFailure();
+      debugPrint('Unexpected verifyEmailOtp error: $e');
+      return const AuthResult.failure(
+        AuthFailureReason.unknown,
+        'Could not verify code. Please try again.',
+      );
+    }
+  }
+
+  AuthResult _mapOtpAuthException(AuthException e) {
+    final msg = e.message.toLowerCase();
+    if (e.statusCode == '429' ||
+        msg.contains('rate limit') ||
+        msg.contains('too many')) {
+      return const AuthResult.failure(
+        AuthFailureReason.rateLimited,
+        'Too many attempts. Please wait a moment and try again.',
+      );
+    }
+    if (msg.contains('expired')) {
+      return const AuthResult.failure(
+        AuthFailureReason.expiredCode,
+        'This code has expired. Request a new one.',
+      );
+    }
+    if (msg.contains('invalid') || msg.contains('token')) {
+      return const AuthResult.failure(
+        AuthFailureReason.invalidCode,
+        'Invalid verification code. Please check and try again.',
+      );
+    }
+    return AuthResult.failure(
+      AuthFailureReason.provider,
+      e.message.isNotEmpty ? e.message : 'Unable to complete verification.',
+    );
   }
 
   /// Signs out from both Supabase and Google Sign-In.
