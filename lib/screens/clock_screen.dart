@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
+import '../services/measurement_service.dart';
 import '../services/preferences_service.dart';
 import '../services/timer_service.dart';
 import '../widgets/clock_controls.dart';
@@ -32,6 +33,7 @@ class _ClockScreenState extends State<ClockScreen>
   // Services
   final PreferencesService _preferencesService = PreferencesService();
   final TimerService _timerService = TimerService();
+  final MeasurementService _measurementService = MeasurementService();
 
   // Preferences & Clock State
   AppPreferences _prefs = const AppPreferences();
@@ -105,6 +107,8 @@ class _ClockScreenState extends State<ClockScreen>
     if (widget.startTourOnLaunch || !loaded.seenTutorial) {
       _startOnboardingTour();
     }
+
+    unawaited(_measurementService.pingIfDue());
   }
 
   void _onTimerChanged() {
@@ -286,6 +290,7 @@ class _ClockScreenState extends State<ClockScreen>
       _applyWakelock();
       _applyOrientation();
       _syncClockTicker();
+      unawaited(_measurementService.pingIfDue());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached ||
