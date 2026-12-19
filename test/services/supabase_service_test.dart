@@ -48,6 +48,18 @@ void main() {
       expect(blank.isSupabaseConfigured, isFalse);
       expect(valid.isSupabaseConfigured, isTrue);
     });
+
+    test('validates Google Web client ID presence', () {
+      const missing = AppConfig();
+      const blank = AppConfig(googleWebClientId: '   ');
+      const configured = AppConfig(
+        googleWebClientId: 'web-client-id.apps.googleusercontent.com',
+      );
+
+      expect(missing.isGoogleSignInConfigured, isFalse);
+      expect(blank.isGoogleSignInConfigured, isFalse);
+      expect(configured.isGoogleSignInConfigured, isTrue);
+    });
   });
 
   group('SupabaseService', () {
