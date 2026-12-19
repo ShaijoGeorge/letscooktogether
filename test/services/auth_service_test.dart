@@ -29,6 +29,8 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
       StreamController<NiyataUser?>.broadcast();
   NiyataUser? user;
   Future<NiyataUser?> Function(String idToken, String? accessToken)? onSignIn;
+  Future<void> Function(String email)? onSendOtp;
+  Future<NiyataUser?> Function(String email, String token)? onVerifyOtp;
   bool signedOut = false;
 
   @override
@@ -50,6 +52,26 @@ class _FakeSupabaseAuth implements SupabaseAuthAdapter {
     final handler = onSignIn;
     if (handler == null) return null;
     final next = await handler(idToken, accessToken);
+    user = next;
+    return next;
+  }
+
+  @override
+  Future<void> sendEmailOtp({required String email}) async {
+    final handler = onSendOtp;
+    if (handler != null) {
+      await handler(email);
+    }
+  }
+
+  @override
+  Future<NiyataUser?> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    final handler = onVerifyOtp;
+    if (handler == null) return null;
+    final next = await handler(email, token);
     user = next;
     return next;
   }
@@ -247,5 +269,197 @@ void main() {
     expect(googleProvider.signedOut, isTrue);
     expect(service.isAuthenticated, isFalse);
     expect(service.status, AuthStatus.unauthenticated);
+  });
+
+  group('Email OTP and account linking', () {
+    test('rejects invalid email before calling Supabase', () async {
+      var called = false;
+      supabaseAuth.onSendOtp = (_) async => called = true;
+
+      final result = await service.sendEmailOtp('not-an-email');
+
+      expect(result.isSuccess, isFalse);
+      expect(result.failureReason, AuthFailureReason.invalidEmail);
+      expect(called, isFalse);
+    });
+
+    test('normalizes email and sends OTP successfully', () async {
+      String? sentEmail;
+      supabaseAuth.onSendOtp = (email) async => sentEmail = email;
+
+      final result = await service.sendEmailOtp('  User@Example.COM ');
+
+      expect(result.isSuccess, isTrue);
+      expect(sentEmail, 'user@example.com');
+      expect(service.status, AuthStatus.unauthenticated);
+    });
+
+    test('rejects malformed OTP code before calling Supabase', () async {
+      var called = false;
+      supabaseAuth.onVerifyOtp = (_, _) async {
+        called = true;
+        return sampleUser;
+      };
+
+      final result = await service.verifyEmailOtp(
+        email: 'user@example.com',
+        token: '12a',
+      );
+
+      expect(result.isSuccess, isFalse);
+      expect(result.failureReason, AuthFailureReason.invalidCode);
+      expect(called, isFalse);
+    });
+
+    test('maps expired, invalid, and rate-limited OTP errors', () async {
+      supabaseAuth.onVerifyOtp = (_, _) async {
+        throw const AuthException('Token has expired or is invalid');
+      };
+      final expired = await service.verifyEmailOtp(
+        email: 'user@example.com',
+        token: '123456',
+      );
+      expect(expired.failureReason, AuthFailureReason.expiredCode);
+
+      supabaseAuth.onVerifyOtp = (_, _) async {
+        throw const AuthException('Invalid OTP token');
+      };
+      final invalid = await service.verifyEmailOtp(
+        email: 'user@example.com',
+        token: '123456',
+      );
+      expect(invalid.failureReason, AuthFailureReason.invalidCode);
+
+      supabaseAuth.onSendOtp = (_) async {
+        throw const AuthException(
+          'Email rate limit exceeded',
+          statusCode: '429',
+        );
+      };
+      final limited = await service.sendEmailOtp('user@example.com');
+      expect(limited.failureReason, AuthFailureReason.rateLimited);
+    });
+
+    test('handles network failure during OTP send and verify', () async {
+      supabaseAuth.onSendOtp = (_) async {
+        throw const SocketException('Offline');
+      };
+      final sendResult = await service.sendEmailOtp('user@example.com');
+      expect(sendResult.failureReason, AuthFailureReason.network);
+
+      supabaseAuth.onVerifyOtp = (_, _) async {
+        throw const SocketException('Offline');
+      };
+      final verifyResult = await service.verifyEmailOtp(
+        email: 'user@example.com',
+        token: '123456',
+      );
+      expect(verifyResult.failureReason, AuthFailureReason.network);
+    });
+
+    test(
+      'Google first then Email OTP with same verified email resolves to same user id',
+      () async {
+        final identityMap = <String, NiyataUser>{};
+        NiyataUser resolve(String email, String preferredId) =>
+            identityMap.putIfAbsent(
+              email,
+              () => NiyataUser(id: preferredId, email: email),
+            );
+
+        googleProvider.onSignIn = (_) async =>
+            const GoogleAuthCredentials(idToken: 'google-token');
+        supabaseAuth.onSignIn = (_, _) async =>
+            resolve('same@example.com', 'uid-original');
+        supabaseAuth.onVerifyOtp = (email, _) async =>
+            resolve(email, 'uid-should-not-replace');
+
+        final googleResult = await service.signInWithGoogle();
+        expect(googleResult.user?.id, 'uid-original');
+
+        await service.signOut();
+
+        final otpResult = await service.verifyEmailOtp(
+          email: 'same@example.com',
+          token: '654321',
+        );
+        expect(otpResult.isSuccess, isTrue);
+        expect(otpResult.user?.id, 'uid-original');
+      },
+    );
+
+    test(
+      'Email OTP first then Google with same verified email resolves to same user id',
+      () async {
+        final identityMap = <String, NiyataUser>{};
+        NiyataUser resolve(String email, String preferredId) =>
+            identityMap.putIfAbsent(
+              email,
+              () => NiyataUser(id: preferredId, email: email),
+            );
+
+        supabaseAuth.onVerifyOtp = (email, _) async =>
+            resolve(email, 'uid-otp-first');
+        googleProvider.onSignIn = (_) async =>
+            const GoogleAuthCredentials(idToken: 'google-token');
+        supabaseAuth.onSignIn = (_, _) async =>
+            resolve('same@example.com', 'uid-google-second');
+
+        final otpResult = await service.verifyEmailOtp(
+          email: 'same@example.com',
+          token: '112233',
+        );
+        expect(otpResult.user?.id, 'uid-otp-first');
+
+        await service.signOut();
+
+        final googleResult = await service.signInWithGoogle();
+        expect(googleResult.isSuccess, isTrue);
+        expect(googleResult.user?.id, 'uid-otp-first');
+      },
+    );
+
+    test('different email resolves to separate account id', () async {
+      supabaseAuth.onVerifyOtp = (email, _) async => NiyataUser(
+        id: email == 'a@example.com' ? 'uid-a' : 'uid-b',
+        email: email,
+      );
+
+      final first = await service.verifyEmailOtp(
+        email: 'a@example.com',
+        token: '123456',
+      );
+      await service.signOut();
+      final second = await service.verifyEmailOtp(
+        email: 'b@example.com',
+        token: '123456',
+      );
+
+      expect(first.user?.id, 'uid-a');
+      expect(second.user?.id, 'uid-b');
+      expect(first.user?.id, isNot(second.user?.id));
+    });
+
+    test(
+      'conflicting identity error leaves existing session untouched',
+      () async {
+        supabaseAuth.user = sampleUser;
+        service.restoreSession();
+
+        supabaseAuth.onVerifyOtp = (_, _) async {
+          throw const AuthException('Identity already linked to another user');
+        };
+
+        final result = await service.verifyEmailOtp(
+          email: 'conflict@example.com',
+          token: '123456',
+        );
+
+        expect(result.isSuccess, isFalse);
+        expect(result.failureReason, AuthFailureReason.provider);
+        expect(service.isAuthenticated, isTrue);
+        expect(service.currentUser?.id, sampleUser.id);
+      },
+    );
   });
 }
