@@ -3,17 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
+import '../services/auth_service.dart';
 import '../widgets/settings_tile.dart';
+import 'account_screen.dart';
 
 /// Application settings screen for clock, display, feedback, and durations.
 class SettingsScreen extends StatefulWidget {
   final AppPreferences initialPreferences;
   final ValueChanged<AppPreferences>? onPreferencesChanged;
+  final AuthService? authService;
 
   const SettingsScreen({
     super.key,
     this.initialPreferences = const AppPreferences(),
     this.onPreferencesChanged,
+    this.authService,
   });
 
   @override
@@ -621,6 +625,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) =>
                   _update(_prefs.copyWith(vibrationEnabled: value)),
             ),
+          ),
+          SettingsTile(
+            icon: Icons.account_circle_outlined,
+            title: 'Account',
+            subtitle: 'Optional sign-in and Plus recovery',
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppTheme.mutedText,
+            ),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      AccountScreen(authService: widget.authService),
+                ),
+              );
+            },
           ),
         ],
       ),
