@@ -4,6 +4,7 @@ import '../app/app_theme.dart';
 import '../models/app_preferences.dart';
 import '../models/timer_state.dart';
 import '../services/auth_service.dart';
+import '../services/measurement_service.dart';
 import '../widgets/settings_tile.dart';
 import 'account_screen.dart';
 
@@ -12,12 +13,14 @@ class SettingsScreen extends StatefulWidget {
   final AppPreferences initialPreferences;
   final ValueChanged<AppPreferences>? onPreferencesChanged;
   final AuthService? authService;
+  final MeasurementService? measurementService;
 
   const SettingsScreen({
     super.key,
     this.initialPreferences = const AppPreferences(),
     this.onPreferencesChanged,
     this.authService,
+    this.measurementService,
   });
 
   @override
@@ -26,11 +29,31 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late AppPreferences _prefs;
+  late final MeasurementService _measurementService;
+  bool _analyticsOptedOut = false;
 
   @override
   void initState() {
     super.initState();
     _prefs = widget.initialPreferences;
+    _measurementService = widget.measurementService ?? MeasurementService();
+    _loadAnalyticsOptOut();
+  }
+
+  Future<void> _loadAnalyticsOptOut() async {
+    final optedOut = await _measurementService.isOptedOut();
+    if (!mounted) return;
+    setState(() {
+      _analyticsOptedOut = optedOut;
+    });
+  }
+
+  Future<void> _toggleAnalytics(bool enabled) async {
+    final optedOut = !enabled;
+    setState(() {
+      _analyticsOptedOut = optedOut;
+    });
+    await _measurementService.setOptedOut(optedOut);
   }
 
   void _update(AppPreferences next) {
@@ -624,6 +647,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: _prefs.vibrationEnabled,
               onChanged: (value) =>
                   _update(_prefs.copyWith(vibrationEnabled: value)),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.analytics_outlined,
+            title: 'Anonymous Usage Metrics',
+            subtitle:
+                'Share a random install ID, app version, and daily activity. No ads or tracking.',
+            trailing: Switch(
+              value: !_analyticsOptedOut,
+              onChanged: _toggleAnalytics,
             ),
           ),
           SettingsTile(

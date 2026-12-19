@@ -28,6 +28,10 @@ class PreferencesService {
   static const String _focusSecondsKey = 'timer_focus_seconds';
   static const String _breakSecondsKey = 'timer_break_seconds';
 
+  static const String _installationIdKey = 'analytics_installation_id';
+  static const String _analyticsOptOutKey = 'analytics_opt_out';
+  static const String _lastAnalyticsPingMsKey = 'analytics_last_ping_ms';
+
   Future<void> _writeQueue = Future<void>.value();
 
   Future<T> _enqueueWrite<T>(Future<T> Function() action) {
@@ -206,6 +210,56 @@ class PreferencesService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_endTimeMsKey);
       await prefs.setString(_statusKey, TimerStatus.idle.name);
+    });
+  }
+
+  Future<String?> getInstallationId() async {
+    await _writeQueue;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_installationIdKey);
+  }
+
+  Future<void> setInstallationId(String id) {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_installationIdKey, id);
+    });
+  }
+
+  Future<bool> isAnalyticsOptedOut() async {
+    await _writeQueue;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_analyticsOptOutKey) ?? false;
+  }
+
+  Future<void> setAnalyticsOptedOut(bool optedOut) {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_analyticsOptOutKey, optedOut);
+    });
+  }
+
+  Future<DateTime?> getLastAnalyticsPingAt() async {
+    await _writeQueue;
+    final prefs = await SharedPreferences.getInstance();
+    final ms = prefs.getInt(_lastAnalyticsPingMsKey);
+    return ms != null ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+  }
+
+  Future<void> setLastAnalyticsPingAt(DateTime timestamp) {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(
+        _lastAnalyticsPingMsKey,
+        timestamp.millisecondsSinceEpoch,
+      );
+    });
+  }
+
+  Future<void> clearLastAnalyticsPingAt() {
+    return _enqueueWrite(() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_lastAnalyticsPingMsKey);
     });
   }
 }
